@@ -514,3 +514,50 @@ def test_flutter_artifacts_and_wear_manifest() -> None:
     assert (PROJECT_ROOT / "obsidian_templates" / "GeceLena" / "profil" / "gece-lena-kisilik.md").is_file()
     lowered_ww = [w.lower() for w in DEFAULT_WAKE_WORDS]
     assert "gece" in lowered_ww and "lena" in lowered_ww and "gece lena" in lowered_ww
+
+
+# ---------------------------------------------------------------------------
+# i) v0.5.0: /api/voice/status ve /api/memory/obsidian/sync uçları
+# ---------------------------------------------------------------------------
+def test_voice_status_and_obsidian_sync_endpoints(
+    isolated_env, auth_headers: dict[str, str]
+) -> None:
+    client, _state, _cfg, vault_dir = isolated_env
+
+    # Bearer token koruması
+    assert client.get("/api/voice/status").status_code == 401
+    assert client.post("/api/memory/obsidian/sync").status_code == 401
+
+    # /api/voice/status
+    vs = client.get("/api/voice/status", headers=auth_headers)
+    assert vs.status_code == 200
+    vs_body = vs.json()
+    assert vs_body["ok"] is True
+    assert isinstance(vs_body["stt_ready"], bool)
+    assert isinstance(vs_body["tts_ready"], bool)
+    assert vs_body["device"] in {"cuda", "cpu"}
+    assert isinstance(vs_body["model"], str) and vs_body["model"]
+    assert isinstance(vs_body["mic_available"], bool)
+    assert "mic_name" in vs_body
+
+    # /api/memory/obsidian/sync (izole geçici kasada)
+    (vault_dir / "not1.md").write_text("# Not 1\nGece Lena FTS5 testi.\n", encoding="utf-8")
+    (vault_dir / "not2.md").write_text("# Not 2\nCrimson Lab notu.\n", encoding="utf-8")
+
+    sync1 = client.post("/api/memory/obsidian/sync", headers=auth_headers)
+    assert sync1.status_code == 200
+    s1 = sync1.json()
+    assert s1["ok"] is True
+    assert s1["vault_path"] == str(vault_dir.resolve())
+    assert s1["indexed"] == 2
+    assert s1["skipped"] == 0
+    assert s1["total"] == 2
+
+    sync2 = client.post("/api/memory/obsidian/sync", headers=auth_headers)
+    assert sync2.status_code == 200
+    s2 = sync2.json()
+    assert s2["ok"] is True
+    assert s2["indexed"] == 0
+    assert s2["skipped"] == 2
+    assert s2["total"] == 2
+

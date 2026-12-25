@@ -1,5 +1,26 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [0.5.0] - 2026-12-25
+### Eklendi
+- **RTX 3060 Lokal Ses & Dikte (`voice/`, `backend/api/voice.py`):**
+  - `.venv` içine `faster-whisper 1.2.1`, `sounddevice 0.5.6`, `numpy`, `tinytuya 1.22.0` ve `spotipy 2.26.0` kuruldu.
+  - `voice/stt_service.py`: CUDA `float16` (`small` model, CPU `int8` güvenli yedekli) `transcribe_bytes`, `record_and_transcribe` (16kHz mono int16 mikrofon) ve `get_status`.
+  - `voice/tts_service.py`: Türkçe öncelikli, bloklamayan Windows SAPI `speak` ve `get_status`.
+  - Bearer korumalı uçlar: `GET /api/voice/status`, `POST /api/voice/record`, `POST /api/voice/transcribe`, `POST /api/voice/speak`.
+- **Canlı Obsidian Kasası Entegrasyonu (`memory/obsidian_sync.py`, `backend/api/memory.py`):**
+  - `POST /api/memory/obsidian/sync` (`ok`, `vault_path`, `indexed`, `skipped`, `total`) eklendi.
+  - `backend/main.py`: Büyük kasalarda açılışı bloklamamak için başlangıç `sync_once()` `orchestrator.submit(...)` ile arka planda çalıştırılıyor + `start_watching()` aktif.
+  - `C:\Users\exile\Desktop\Riven\vault` üzerinde **9.712 `.md` not** salt-okunur indekslenip FTS5 ile doğrulandı.
+- **Native Flutter Panel (`flutter_app/`):**
+  - Ekran & Dikte ekranına canlı STT/TTS/Mikrofon rozetleri, **"PC Mikrofondan Dikte (5 sn)"** ve **"Sesli Oku (TTS)"** butonları eklendi.
+  - Hafıza & Obsidian ekranına **"Obsidian Kasasını Şimdi Eşitle"** butonu eklendi.
+  - Windows `Release/gece_lena.exe` ve Galaxy A54 `app-release.apk` (50.16 MB) yeniden derlenip güncellendi.
+
+### Doğrulandı
+- 55/55 `py_compile`, **17/17 `pytest`**, `flutter analyze` (0 sorun), `flutter test` (tümü geçti).
+- `.env` dosyasının `.gitignore` ile dışlandığı (`git check-ignore -v .env`) doğrulandı.
+- Tuya LAN taramasında (`tinytuya.deviceScan`) 0 cihaz bulundu (ampul kapalı/farklı alt ağda veya keşif modunda değil).
+
 ## [0.4.3] - 2026-12-25
 ### Eklendi / Güncellendi
 - **Resmi Gece Lena Logosu — Konsept 1 (Nocturne Crescent Monogram):**

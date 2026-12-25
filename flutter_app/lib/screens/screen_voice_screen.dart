@@ -25,9 +25,83 @@ class _ScreenVoiceScreenState extends State<ScreenVoiceScreen> {
   DateTime? _capturedAt;
   String? _analysisText;
   String? _commandResult;
+  Map<String, dynamic>? _voiceStatus;
   bool _capturing = false;
   bool _analyzing = false;
   bool _runningCmd = false;
+  bool _recording = false;
+  bool _speaking = false;
+  bool _loadingVoiceStatus = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_refreshVoiceStatus);
+  }
+
+  Future<void> _refreshVoiceStatus() async {
+    if (!widget.api.hasToken) return;
+    if (mounted) setState(() => _loadingVoiceStatus = true);
+    try {
+      final status = await widget.api.getVoiceStatus();
+      if (mounted) setState(() => _voiceStatus = status);
+    } catch (_) {
+      if (mounted) setState(() => _voiceStatus = null);
+    } finally {
+      if (mounted) setState(() => _loadingVoiceStatus = false);
+    }
+  }
+
+  Future<void> _recordDictation() async {
+    setState(() => _recording = true);
+    try {
+      final res = await widget.api.recordDictation(durationSeconds: 5);
+      final text = (res['text'] ?? '').toString().trim();
+      final ok = res['ok'] != false;
+      if (ok && text.isNotEmpty) {
+        _commandCtrl.text = text;
+        _commandCtrl.selection = TextSelection.fromPosition(
+          TextPosition(offset: text.length),
+        );
+        setState(() => _commandResult = 'Dikte alındı: "$text"');
+        _toast('Dikte yazıya döküldü.');
+      } else {
+        final msg = (res['error'] ?? res['message'] ?? 'Ses algılanamadı.').toString();
+        setState(() => _commandResult = msg);
+        _toast(msg, error: !ok);
+      }
+    } catch (e) {
+      setState(() => _commandResult = 'Dikte hatası: $e');
+      _toast('Dikte hatası: $e', error: true);
+    } finally {
+      if (mounted) setState(() => _recording = false);
+    }
+  }
+
+  Future<void> _speakCurrentText() async {
+    final text = _commandCtrl.text.trim().isNotEmpty
+        ? _commandCtrl.text.trim()
+        : (_commandResult?.trim().isNotEmpty == true
+            ? _commandResult!.trim()
+            : (_analysisText?.trim() ?? ''));
+    if (text.isEmpty) {
+      _toast('Sesli okumak için bir metin yaz veya analiz al.', error: true);
+      return;
+    }
+    setState(() => _speaking = true);
+    try {
+      final res = await widget.api.speakText(text);
+      final ok = res['ok'] != false;
+      _toast(
+        ok ? 'PC hoparlöründen sesli okunuyor.' : (res['error'] ?? 'TTS başarısız.').toString(),
+        error: !ok,
+      );
+    } catch (e) {
+      _toast('TTS hatası: $e', error: true);
+    } finally {
+      if (mounted) setState(() => _speaking = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -284,18 +358,53 @@ class _ScreenVoiceScreenState extends State<ScreenVoiceScreen> {
                 ),
               );
 
+              final sttReady = _voiceStatus?['stt_ready'] == true;
+              final ttsReady = _voiceStatus?['tts_ready'] == true;
+              final micAvail = _voiceStatus?['mic_available'] == true;
+              final device = (_voiceStatus?['device'] ?? '—').toString().toUpperCase();
+              final model = (_voiceStatus?['model'] ?? 'small').toString();
+              final micName = _voiceStatus?['mic_name']?.toString();
+
               final cmdCard = LabPanel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SectionHeader(
+                    SectionHeader(
                       eyebrow: 'GECE · LENA · GECE LENA',
-                      title: 'Hızlı Komut / Dikte Girişi',
+                      title: 'Hızlı Komut / Canlı Dikte',
                       accentColor: CrimsonColors.acid,
+                      trailing: IconButton(
+                        tooltip: 'Ses durumunu yenile',
+                        onPressed: _loadingVoiceStatus ? null : _refreshVoiceStatus,
+                        icon: const Icon(Icons.refresh_rounded, size: 17),
+                      ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        StatusPill(
+                          label: sttReady ? 'STT $device · $model' : 'STT Bekliyor',
+                          color: sttReady ? CrimsonColors.acid : CrimsonColors.flame,
+                        ),
+                        StatusPill(
+                          label: ttsReady ? 'TTS Hazır' : 'TTS Kapalı',
+                          color: ttsReady ? CrimsonColors.cyan : CrimsonColors.textMuted,
+                        ),
+                        StatusPill(
+                          label: micAvail ? 'Mikrofon Aktif' : 'Mikrofon Yok',
+                          color: micAvail ? CrimsonColors.acid : CrimsonColors.crimson,
+                        ),
+                      ],
+                    ),
+                    if (micName != null && micName.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text('Giriş cihazı: $micName', style: CrimsonTextStyles.monoMuted),
+                    ],
+                    const SizedBox(height: 10),
                     const Text(
-                      'Doğal Türkçe komut yazabilirsin: "Işığı kapat", "Kahve 145 TL", "Steam aç", "Araştır: Flutter 3.50 yenilikleri".',
+                      'Doğal Türkçe komut yazabilir veya PC mikrofonundan 5 sn dikte alabilirsin: "Işığı kapat", "Kahve 145 TL", "Steam aç".',
                       style: CrimsonTextStyles.muted,
                     ),
                     const SizedBox(height: 12),
@@ -319,6 +428,44 @@ class _ScreenVoiceScreenState extends State<ScreenVoiceScreen> {
                         ElevatedButton(
                           onPressed: _runningCmd ? null : _runQuickCommand,
                           child: Text(_runningCmd ? '...' : 'Gönder'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: CrimsonColors.acid,
+                            foregroundColor: CrimsonColors.canvas,
+                          ),
+                          onPressed: _recording ? null : _recordDictation,
+                          icon: _recording
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: CrimsonColors.canvas,
+                                  ),
+                                )
+                              : const Icon(Icons.mic_rounded, size: 16),
+                          label: Text(
+                            _recording
+                                ? 'Dinleniyor / Çevriliyor...'
+                                : 'PC Mikrofondan Dikte (5 sn)',
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _speaking ? null : _speakCurrentText,
+                          icon: const Icon(
+                            Icons.volume_up_outlined,
+                            size: 16,
+                            color: CrimsonColors.cyan,
+                          ),
+                          label: Text(_speaking ? 'Okunuyor...' : 'Sesli Oku (TTS)'),
                         ),
                       ],
                     ),

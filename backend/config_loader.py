@@ -193,9 +193,9 @@ def load_config(
     raw_receipts = str(stg_sec.get("receipts_dir", "data/receipts"))
 
     raw_vault = (
-        os.getenv("GECE_LENA_OBSIDIAN_VAULT")
-        if os.getenv("GECE_LENA_OBSIDIAN_VAULT") is not None
-        else str(obs_sec.get("vault_path", ""))
+        os.getenv("OBSIDIAN_VAULT_PATH")
+        or os.getenv("GECE_LENA_OBSIDIAN_VAULT")
+        or str(obs_sec.get("vault_path", ""))
     ).strip()
     vault_path = _resolve_path(raw_vault) if raw_vault else None
 
@@ -270,7 +270,7 @@ def load_config(
         ).strip(),
         spotify_refresh_token=os.getenv("SPOTIFY_REFRESH_TOKEN", "").strip(),
         tuya_device_id=os.getenv("TUYA_DEVICE_ID", "").strip(),
-        tuya_ip=os.getenv("TUYA_DEVICE_IP", "").strip(),
+        tuya_ip=(os.getenv("TUYA_DEVICE_IP") or os.getenv("TUYA_IP") or "").strip(),
         tuya_local_key=os.getenv("TUYA_LOCAL_KEY", "").strip(),
         tuya_version=tuya_ver,
         exile_blog_url=os.getenv(

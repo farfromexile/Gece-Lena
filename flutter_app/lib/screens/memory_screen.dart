@@ -24,9 +24,11 @@ class _MemoryScreenState extends State<MemoryScreen> {
   final _searchCtrl = TextEditingController();
 
   String? _opinionFeedback;
+  String? _obsidianSyncSummary;
   bool _savingFact = false;
   bool _savingOpinion = false;
   bool _searching = false;
+  bool _syncingObsidian = false;
   List<Map<String, dynamic>> _searchNotes = const [];
   List<Map<String, dynamic>> _searchFacts = const [];
   String? _lastSearchQuery;
@@ -115,6 +117,26 @@ class _MemoryScreenState extends State<MemoryScreen> {
       _toast('Fikir değişikliği hatası: $e', error: true);
     } finally {
       if (mounted) setState(() => _savingOpinion = false);
+    }
+  }
+
+  Future<void> _syncObsidian() async {
+    setState(() => _syncingObsidian = true);
+    try {
+      final res = await widget.api.syncObsidian();
+      final total = res['total'] ?? 0;
+      final indexed = res['indexed'] ?? 0;
+      final skipped = res['skipped'] ?? 0;
+      final vault = (res['vault_path'] ?? '').toString();
+      final summary =
+          'Toplam: $total not · Yeni/güncellenen: $indexed · Atlanan: $skipped${vault.isNotEmpty ? '\nKasa: $vault' : ''}';
+      setState(() => _obsidianSyncSummary = summary);
+      _toast('Obsidian eşitlendi: toplam $total not.');
+    } catch (e) {
+      setState(() => _obsidianSyncSummary = 'Senkron hatası: $e');
+      _toast('Obsidian eşitleme hatası: $e', error: true);
+    } finally {
+      if (mounted) setState(() => _syncingObsidian = false);
     }
   }
 
@@ -365,6 +387,48 @@ class _MemoryScreenState extends State<MemoryScreen> {
                       title: 'Hafıza & Not Araması',
                       accentColor: CrimsonColors.cyan,
                     ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _syncingObsidian ? null : _syncObsidian,
+                      icon: _syncingObsidian
+                          ? const SizedBox(
+                              width: 13,
+                              height: 13,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: CrimsonColors.cyan,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.sync_rounded,
+                              size: 15,
+                              color: CrimsonColors.cyan,
+                            ),
+                      label: Text(
+                        _syncingObsidian
+                            ? 'Eşitleniyor...'
+                            : 'Obsidian Kasasını Şimdi Eşitle',
+                      ),
+                    ),
+                    if (_obsidianSyncSummary != null) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: CrimsonColors.cyanDim,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: CrimsonColors.cyan.withValues(alpha: 0.45),
+                            width: 1,
+                          ),
+                        ),
+                        child: Text(
+                          _obsidianSyncSummary!,
+                          style: CrimsonTextStyles.mono.copyWith(color: CrimsonColors.cyan),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     Row(
                       children: [

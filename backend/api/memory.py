@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -116,3 +117,41 @@ async def search_memory_endpoint(
         "active_facts": active_matches[:limit],
         "notes": notes,
     }
+
+
+@router.post("/obsidian/sync")
+async def sync_obsidian_endpoint(
+    state: AppState = Depends(get_app_state),
+) -> dict[str, Any]:
+    """Obsidian kasasını salt-okunur tarayıp SQLite FTS5 indeksini günceller."""
+    if state.obsidian_sync is None:
+        raise HTTPException(
+            status_code=503,
+            detail="memory.obsidian_sync modülü kullanılamıyor.",
+        )
+    if state.config.obsidian_vault_path is None:
+        return {
+            "ok": False,
+            "vault_path": "",
+            "indexed": 0,
+            "skipped": 0,
+            "total": 0,
+            "error": "OBSIDIAN_VAULT_PATH tanımlı değil.",
+        }
+
+    result = await asyncio.to_thread(state.obsidian_sync.sync_once)
+    if not isinstance(result, dict):
+        result = {"ok": True, "vault_path": str(state.config.obsidian_vault_path)}
+
+    response = {
+        "ok": bool(result.get("ok", True)),
+        "vault_path": str(result.get("vault_path") or state.config.obsidian_vault_path),
+        "indexed": int(result.get("indexed", 0)),
+        "skipped": int(result.get("skipped", 0)),
+        "total": int(result.get("total", result.get("indexed", 0) + result.get("skipped", 0))),
+    }
+    if result.get("error"):
+        response["error"] = str(result["error"])
+
+    await state.event_bus.publish("memory.obsidian_synced", response, source="api")
+    return response

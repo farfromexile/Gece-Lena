@@ -108,6 +108,16 @@ class OpinionChangeRequest(BaseModel):
     source: str = "user"
 
 
+# === Ses / Dikte / TTS ===
+class VoiceRecordRequest(BaseModel):
+    duration_seconds: float = Field(default=5.0, ge=1.0, le=60.0)
+    language: str = Field(default="tr", min_length=2, max_length=10)
+
+
+class VoiceSpeakRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=2000)
+
+
 # === WebSocket Komut Mesajı ===
 class WsCommandMessage(BaseModel):
     type: str = "command"

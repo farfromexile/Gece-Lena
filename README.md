@@ -30,7 +30,7 @@
 - **Dışarıdan (Mobil Veri) Kontrol:** Ücretsiz **Tailscale** şifreli ağı ile ev dışından PC'ye güvenli erişim (`/api/config/ui-bootstrap` yalnızca yerel loopback isteklerine açıktır).
 - **Uygulama & Medya Kontrolü:** Antigravity, ChatGPT, OBS, Gemini, Steam, YouTube ve **Spotify Premium Web API** entegrasyonu.
 - **Anlık Ekran Görme (SS):** Canlı video akışı gerektirmeden tüm ekranın anlık görüntüsünü alıp native uygulamaya/telefona gönderme ve yorumlama.
-- **Ses, Dikte & Wake-Word:** RTX 3060 üzerinde lokal **RealtimeSTT** (Faster-Whisper), **RealtimeTTS** (Windows SAPI yedekli) ve **openWakeWord** (*"Gece"*, *"Lena"*, *"Gece Lena"*).
+- **Ses, Dikte & Wake-Word:** RTX 3060 CUDA üzerinde lokal **Faster-Whisper** (`small` / `float16`, canlı mikrofon dikte + TTS Windows SAPI) ve **openWakeWord** (*"Gece"*, *"Lena"*, *"Gece Lena"*). `POST /api/voice/{record,transcribe,speak}` ve `GET /api/voice/status` uçlarıyla masaüstü + mobil panelden doğrudan kontrol edilir.
 - **Çift Telefon Mimarisi:**
   - **1. Telefon (Sürekli ADB):** `adb_phone.py` ve `scrcpy --new-display` ile PC'den tam kontrol.
   - **Ana Telefon (2. Telefon — Native Flutter Android):** Uzaktan kontrol, anlık SS, araştırma raporları ve dekont gönderme.
@@ -90,7 +90,8 @@ flutter build apk --debug
 | Faz 6 | 1. Telefon sürekli ADB / `scrcpy` köprüsü (`integrations/adb_phone.py`, `scrcpy_runner.py`) | ✅ Hazır |
 | Faz 7 | **Native Flutter Windows + Android Uygulaması** (`flutter_app/`, port `8787`, Galaxy A54 canlı yüklü) | ✅ Canlı |
 | Faz 8 | **Native Flutter Wear OS Uygulaması** (`wear_app/`, port `8787`, Watch8 Classic canlı yüklü) | ✅ Canlı |
-| Faz 9 | Canlı `.env` / **Tailscale** kurulumu & ev dışı uçtan uca testler | ⏳ Bekliyor |
+| Faz 9 | Canlı Obsidian (9.712 not), RTX 3060 STT/TTS, Tuya/Spotify paketleri | ✅ Hazır |
+| Faz 10 | **Tailscale** ev dışı bağlantı & Tuya ampul / Gemini / Spotify `.env` anahtarları | ⏳ Bekliyor |
 
 ---
 

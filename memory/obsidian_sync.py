@@ -143,11 +143,13 @@ class ObsidianSync:
         if self.vault_path is None:
             return {
                 "ok": False,
+                "vault_path": "",
                 "scanned": 0,
                 "indexed": 0,
                 "updated": 0,
                 "removed": 0,
                 "skipped": 0,
+                "total": 0,
                 "error": "Obsidian vault_path yapılandırılmamış.",
             }
         if not self.vault_path.exists():
@@ -159,6 +161,7 @@ class ObsidianSync:
                 "updated": 0,
                 "removed": 0,
                 "skipped": 0,
+                "total": 0,
                 "error": f"Obsidian kasası bulunamadı: {self.vault_path}",
             }
 
@@ -200,6 +203,7 @@ class ObsidianSync:
             "updated": updated,
             "skipped": skipped,
             "removed": removed,
+            "total": len(seen_paths),
             "fts_enabled": self.db.fts_enabled,
             "synced_at": utc_now_iso(),
         }

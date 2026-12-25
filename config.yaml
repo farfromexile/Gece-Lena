@@ -35,7 +35,7 @@ storage:
 
 obsidian:
   vault_path: "" # Örn: "C:/Users/kullanici/Documents/ObsidianVault/GeceLena"
-  watch_enabled: false
+  watch_enabled: true
   auto_sync_on_startup: true
 
 voice:

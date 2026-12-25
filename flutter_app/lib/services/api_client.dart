@@ -700,6 +700,55 @@ class GeceLenaApiClient extends ChangeNotifier {
     return _getJson('/api/memory/search', query: {'q': query.trim(), 'limit': '20'});
   }
 
+  /// Obsidian kasasını salt-okunur olarak yeniden indeksler.
+  Future<Map<String, dynamic>> syncObsidian() async {
+    final res = await _postJson(
+      '/api/memory/obsidian/sync',
+      const {},
+      timeout: const Duration(seconds: 60),
+    );
+    _pushEvent(
+      'memory.obsidian_sync',
+      'ui',
+      'Obsidian senkronu: ${res['total'] ?? res['indexed'] ?? 0} not',
+    );
+    notifyListeners();
+    return res;
+  }
+
+  // === Ses / Dikte (RTX 3060 Faster-Whisper + Windows TTS) ===
+  Future<Map<String, dynamic>> getVoiceStatus() async {
+    return _getJson('/api/voice/status', timeout: const Duration(seconds: 8));
+  }
+
+  Future<Map<String, dynamic>> recordDictation({
+    int durationSeconds = 5,
+    String language = 'tr',
+  }) async {
+    final res = await _postJson(
+      '/api/voice/record',
+      {
+        'duration_seconds': durationSeconds,
+        'language': language,
+      },
+      timeout: Duration(seconds: durationSeconds + 60),
+    );
+    _pushEvent('voice.dictation', 'ui', 'Türkçe dikte tamamlandı');
+    notifyListeners();
+    return res;
+  }
+
+  Future<Map<String, dynamic>> speakText(String text) async {
+    final res = await _postJson(
+      '/api/voice/speak',
+      {'text': text.trim()},
+      timeout: const Duration(seconds: 20),
+    );
+    _pushEvent('voice.tts', 'ui', 'Sesli okuma (TTS) gönderildi');
+    notifyListeners();
+    return res;
+  }
+
   // === Harcama & Dekont ===
   Future<Map<String, dynamic>> addExpenseText(String text) async {
     final res = await _postJson('/api/expenses', {'text': text.trim()});

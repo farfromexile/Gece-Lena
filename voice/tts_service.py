@@ -45,6 +45,7 @@ class TTSService:
 
         return {
             "ok": True,
+            "tts_ready": active is not None,
             "active_backend": active,
             "realtimetts_installed": RealtimeTTS is not None,
             "pyttsx3_installed": pyttsx3 is not None,
@@ -56,7 +57,7 @@ class TTSService:
             ),
         }
 
-    def speak(self, text: str, async_mode: bool = False) -> dict[str, Any]:
+    def speak(self, text: str, async_mode: bool = True) -> dict[str, Any]:
         """Verilen metni sesli olarak okur."""
         cleaned = (text or "").strip()
         if not cleaned:
@@ -114,6 +115,8 @@ class TTSService:
             ps_script = (
                 "Add-Type -AssemblyName System.Speech; "
                 "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+                "$tr = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like 'tr*' } | Select-Object -First 1; "
+                "if ($tr) { $s.SelectVoice($tr.VoiceInfo.Name) }; "
                 f"$s.Rate = {self.rate}; "
                 "$s.Speak($env:GECE_LENA_TTS_TEXT)"
             )

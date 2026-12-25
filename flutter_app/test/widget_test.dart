@@ -22,5 +22,16 @@ void main() {
     expect(find.text('Hafıza & Obsidian'), findsOneWidget);
     expect(find.text('Harcama & Dekont'), findsOneWidget);
     expect(find.text('Araştırma, Blog & ADB'), findsOneWidget);
+
+    // Ekran & Dikte sekmesinde yeni ses/dikte/TTS butonları görünmeli
+    await tester.tap(find.text('Ekran & Dikte'));
+    await tester.pumpAndSettle();
+    expect(find.text('PC Mikrofondan Dikte (5 sn)'), findsOneWidget);
+    expect(find.text('Sesli Oku (TTS)'), findsOneWidget);
+
+    // Hafıza & Obsidian sekmesinde canlı senkron butonu görünmeli
+    await tester.tap(find.text('Hafıza & Obsidian'));
+    await tester.pumpAndSettle();
+    expect(find.text('Obsidian Kasasını Şimdi Eşitle'), findsOneWidget);
   });
 }

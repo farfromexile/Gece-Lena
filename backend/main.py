@@ -11,7 +11,7 @@ from typing import AsyncIterator
 from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.api import commands, expenses, health, memory, research, screen, stats
+from backend.api import commands, expenses, health, memory, research, screen, stats, voice
 from backend.auth import verify_bearer_token, verify_websocket_token
 from backend.config_loader import AppConfig, get_config
 from backend.models.state import AppState
@@ -41,14 +41,26 @@ def create_app(config: AppConfig | None = None, state: AppState | None = None) -
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await orchestrator.start()
 
-        # Obsidian otomatik senkron / izleme (yapılandırıldıysa)
+        # Obsidian otomatik senkron / izleme (yapılandırıldıysa arka planda başlat)
         if app_state.obsidian_sync is not None and cfg.obsidian_vault_path is not None:
             if cfg.obsidian_vault_path.exists():
                 if cfg.obsidian_auto_sync:
-                    try:
-                        await asyncio.to_thread(app_state.obsidian_sync.sync_once)
-                    except Exception as exc:
-                        logger.warning("Başlangıç Obsidian senkronu atlandı: %s", exc)
+                    async def _bg_obsidian_sync() -> None:
+                        try:
+                            res = await asyncio.to_thread(app_state.obsidian_sync.sync_once)
+                            await app_state.event_bus.publish(
+                                "memory.obsidian_synced",
+                                res if isinstance(res, dict) else {"ok": True},
+                                source="system",
+                            )
+                        except Exception as exc:
+                            logger.warning("Başlangıç Obsidian senkronu atlandı: %s", exc)
+
+                    orchestrator.submit(
+                        kind="obsidian_sync",
+                        title=f"Obsidian İlk Senkron ({cfg.obsidian_vault_path.name})",
+                        coro_factory=_bg_obsidian_sync,
+                    )
                 if cfg.obsidian_watch_enabled:
                     try:
                         app_state.obsidian_sync.start_watching()
@@ -154,6 +166,7 @@ def create_app(config: AppConfig | None = None, state: AppState | None = None) -
     app.include_router(health.router, prefix="/api/health", dependencies=auth_deps)
     app.include_router(expenses.router, prefix="/api/expenses", dependencies=auth_deps)
     app.include_router(memory.router, prefix="/api/memory", dependencies=auth_deps)
+    app.include_router(voice.router, prefix="/api/voice", dependencies=auth_deps)
 
     # Canlı olay yayını + komut WebSocket ucu
     @app.websocket("/ws")
