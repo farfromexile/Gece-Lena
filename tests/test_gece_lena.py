@@ -1,4 +1,4 @@
-"""Gece Lena uçtan uca, masaüstü UI ve birim doğrulama testleri."""
+"""Gece Lena v0.4.0 uçtan uca, Native Flutter (Windows/Android/Wear OS) ve birim testleri."""
 
 from __future__ import annotations
 
@@ -36,15 +36,17 @@ def isolated_env(tmp_path: Path):
 
     cfg = AppConfig(
         app_name="Gece Lena",
-        version="0.3.0",
+        version="0.4.0",
         env="development",
         theme="crimson-lab",
         wake_words=["gece", "lena", "gece lena"],
         persona={
             "name": "Gece Lena",
             "role": "daughter",
-            "user_call": "baba",
+            "user_call": "Nihat",
+            "user_names": ["Nihat", "Burak"],
             "tone": "sıcak, zeki, sadık, doğal Türkçe",
+            "greeting": "Merhaba Nihat, hazırım.",
         },
         api_token=TEST_TOKEN,
         using_default_token=False,
@@ -86,7 +88,7 @@ def test_healthz_and_auth_protection(isolated_env) -> None:
 
 
 # ---------------------------------------------------------------------------
-# b) Aktif Gerçekler DB + Gece Lena kişilik bağlamı
+# b) Aktif Gerçekler DB + Gece Lena kişilik bağlamı (Nihat / Burak)
 # ---------------------------------------------------------------------------
 def test_active_facts_opinion_change(tmp_path: Path) -> None:
     db = GeceLenaDB(tmp_path / "facts.db")
@@ -132,6 +134,9 @@ def test_active_facts_opinion_change(tmp_path: Path) -> None:
 
     prompt_ctx = store.build_prompt_context(subject="oda")
     assert "Gece Lena" in prompt_ctx
+    assert "Nihat" in prompt_ctx
+    assert "Burak" in prompt_ctx
+    assert "baba" not in prompt_ctx.lower()
     assert "zümrüt yeşili" in prompt_ctx
     assert "lacivert" not in prompt_ctx
     db.close()
@@ -409,32 +414,24 @@ def test_api_e2e_endpoints(isolated_env, auth_headers: dict[str, str]) -> None:
 
 
 # ---------------------------------------------------------------------------
-# g) Gece Lena masaüstü UI, DESIGN.md, varlıklar ve bootstrap testleri
+# g) Native Flutter API sözleşmesi, web_ui temizliği ve Nihat/Burak hitabı
 # ---------------------------------------------------------------------------
-def test_desktop_ui_and_assets(isolated_env) -> None:
+def test_native_flutter_api_and_bootstrap(isolated_env) -> None:
     client, _state, _cfg, _vault = isolated_env
 
-    # GET / HTML ve marka doğrulaması
+    # web_ui tamamen kaldırılmış olmalı
+    assert not (PROJECT_ROOT / "web_ui").exists()
+
+    # GET / temiz JSON (native-flutter)
     home = client.get("/")
     assert home.status_code == 200
-    html = home.text
-    assert "GECE LENA" in html.upper()
-    assert "ecl-logo.png" in html
-    assert "gece-lena-emblem.jpg" in html
-    assert "fiyakal" not in html.lower()
+    home_body = home.json()
+    assert home_body["status"] == "ok"
+    assert home_body["app"] == "Gece Lena"
+    assert home_body["ui"] == "native-flutter"
+    assert home_body["theme"] == "crimson-lab"
 
-    # Statik varlıklar 200 OK
-    for asset_path in (
-        "/ui/styles.css",
-        "/ui/app.js",
-        "/ui/assets/ecl-logo.png",
-        "/ui/assets/gece-lena-emblem.jpg",
-    ):
-        res = client.get(asset_path)
-        assert res.status_code == 200, f"Eksik UI varlığı: {asset_path}"
-        assert len(res.content) > 100
-
-    # Loopback ui-bootstrap 200 OK + token + Gece Lena meta
+    # Loopback ui-bootstrap 200 OK + token + Nihat/Burak
     boot = client.get("/api/config/ui-bootstrap")
     assert boot.status_code == 200
     boot_body = boot.json()
@@ -443,7 +440,9 @@ def test_desktop_ui_and_assets(isolated_env) -> None:
     assert boot_body["theme"] == "crimson-lab"
     assert "gece" in boot_body["wake_words"]
     assert "lena" in boot_body["wake_words"]
-    assert boot_body["persona"]["user_call"] == "baba"
+    assert "Nihat" in boot_body["persona"]["user_names"]
+    assert "Burak" in boot_body["persona"]["user_names"]
+    assert boot_body["persona"]["user_call"] == "Nihat"
 
     # Dış IP (X-Forwarded-For) 403 Forbidden
     remote_boot = client.get(
@@ -452,34 +451,66 @@ def test_desktop_ui_and_assets(isolated_env) -> None:
     )
     assert remote_boot.status_code == 403
 
-    # DESIGN.md ve Crimson Lab tokenları
+    # DESIGN.md: Crimson Lab + Native Flutter + Nihat/Burak (yasaklı hitap yok)
     design_md = PROJECT_ROOT / "DESIGN.md"
     assert design_md.is_file()
     design_text = design_md.read_text(encoding="utf-8")
-    for token in ("#09080A", "#F25C7A", "#C8EB78", "Gece Lena"):
+    for token in ("#09080A", "#F25C7A", "#C8EB78", "Gece Lena", "Flutter", "Nihat", "Burak"):
         assert token in design_text, f"DESIGN.md içinde eksik token: {token}"
+    assert "baba" not in design_text.lower()
 
 
-def test_gece_lena_icon_and_rename_artifacts() -> None:
+# ---------------------------------------------------------------------------
+# h) Flutter Windows Release (.exe), Wear OS APK, ikonlar ve varlıklar
+# ---------------------------------------------------------------------------
+def test_flutter_artifacts_and_wear_manifest() -> None:
+    # Windows native Release .exe (PE/MZ başlığı)
+    exe_path = (
+        PROJECT_ROOT / "flutter_app" / "build" / "windows" / "x64" / "runner" / "Release" / "gece_lena.exe"
+    )
+    assert exe_path.is_file(), f"Flutter Windows Release .exe eksik: {exe_path}"
+    exe_bytes = exe_path.read_bytes()
+    assert len(exe_bytes) > 50_000
+    assert exe_bytes[:2] == b"MZ"
+
+    # Temizlenmiş şeffaf beyaz ECL logosu ve kare Gece Lena amblemi
+    ecl_path = PROJECT_ROOT / "flutter_app" / "assets" / "images" / "ecl_logo_white.png"
+    emblem_path = PROJECT_ROOT / "flutter_app" / "assets" / "images" / "gece_lena_emblem.png"
+    assert ecl_path.is_file()
+    assert emblem_path.is_file()
+    with Image.open(ecl_path) as ecl_img:
+        assert ecl_img.mode == "RGBA"
+        alpha_extrema = ecl_img.getchannel("A").getextrema()
+        assert alpha_extrema[0] == 0 and alpha_extrema[1] == 255
+    with Image.open(emblem_path) as emb_img:
+        assert emb_img.width == emb_img.height and emb_img.width >= 256
+
+    # Wear OS debug APK & manifest
+    apk_path = PROJECT_ROOT / "wear_app" / "build" / "app" / "outputs" / "flutter-apk" / "app-debug.apk"
+    assert apk_path.is_file(), f"Wear OS APK eksik: {apk_path}"
+    assert apk_path.stat().st_size > 1_000_000
+
+    manifest_path = PROJECT_ROOT / "wear_app" / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
+    manifest_text = manifest_path.read_text(encoding="utf-8")
+    assert "android.hardware.type.watch" in manifest_text
+    assert "com.google.android.wearable.standalone" in manifest_text
+    assert "BODY_SENSORS" in manifest_text
+
+    # İkon ve yeniden adlandırma kontrolleri
     ico_path = PROJECT_ROOT / "windows_app" / "assets" / "gece_lena_icon.ico"
-    assert ico_path.is_file(), f"İkon dosyası eksik: {ico_path}"
-    assert ico_path.stat().st_size > 1000
+    assert ico_path.is_file()
     with Image.open(ico_path) as img:
         assert img.format == "ICO"
         assert img.width >= 16 and img.height >= 16
         assert len(img.info.get("sizes", set())) >= 1
 
-    # Eski ikon ve eski launcher/şablonlar kaldırılmış olmalı
     assert not (PROJECT_ROOT / "windows_app" / "assets" / "fiyakali_icon.ico").exists()
     assert not (PROJECT_ROOT / "start_fiyakali.bat").exists()
     assert not (PROJECT_ROOT / "docs" / "FIYAKALI_PROJE.md").exists()
     assert not (PROJECT_ROOT / "obsidian_templates" / "Fiyakali").exists()
 
-    # Yeni dosyalar ve wake-word'ler mevcut olmalı
     assert (PROJECT_ROOT / "start_gece_lena.bat").is_file()
     assert (PROJECT_ROOT / "docs" / "GECE_LENA_PROJE.md").is_file()
     assert (PROJECT_ROOT / "obsidian_templates" / "GeceLena" / "profil" / "gece-lena-kisilik.md").is_file()
     lowered_ww = [w.lower() for w in DEFAULT_WAKE_WORDS]
-    assert "gece" in lowered_ww
-    assert "lena" in lowered_ww
-    assert "gece lena" in lowered_ww
+    assert "gece" in lowered_ww and "lena" in lowered_ww and "gece lena" in lowered_ww

@@ -14,12 +14,13 @@ logger = logging.getLogger(__name__)
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DEV_TOKEN = "gece-lena-dev-token"
 DEFAULT_WAKE_WORDS = ["gece", "lena", "gece lena"]
-DEFAULT_PERSONA = {
+DEFAULT_PERSONA: dict[str, Any] = {
     "name": "Gece Lena",
     "role": "daughter",
-    "user_call": "baba",
+    "user_call": "Nihat",
+    "user_names": ["Nihat", "Burak"],
     "tone": "sıcak, zeki, sadık, doğal Türkçe",
-    "greeting": "Merhaba baba, hazırım.",
+    "greeting": "Merhaba Nihat, hazırım.",
 }
 
 
@@ -87,13 +88,13 @@ class AppConfig:
     """Merkezi uygulama yapılandırması."""
 
     app_name: str = "Gece Lena"
-    version: str = "0.3.0"
+    version: str = "0.4.0"
     env: str = "development"
     timezone: str = "Europe/Istanbul"
     theme: str = "crimson-lab"
 
     wake_words: list[str] = field(default_factory=lambda: list(DEFAULT_WAKE_WORDS))
-    persona: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_PERSONA))
+    persona: dict[str, Any] = field(default_factory=lambda: dict(DEFAULT_PERSONA))
 
     host: str = "0.0.0.0"
     port: int = 8765
@@ -211,10 +212,16 @@ def load_config(
     else:
         wake_words = list(DEFAULT_WAKE_WORDS)
 
-    persona = dict(DEFAULT_PERSONA)
+    persona: dict[str, Any] = dict(DEFAULT_PERSONA)
     if isinstance(persona_sec, dict):
         for k, v in persona_sec.items():
-            if v is not None and str(v).strip():
+            if v is None:
+                continue
+            if isinstance(v, list):
+                cleaned = [str(item).strip() for item in v if str(item).strip()]
+                if cleaned:
+                    persona[str(k)] = cleaned
+            elif str(v).strip():
                 persona[str(k)] = str(v).strip()
 
     tuya_ver_raw = os.getenv("TUYA_PROTOCOL_VERSION") or ty_sec.get("version", 3.3)
@@ -231,7 +238,7 @@ def load_config(
 
     return AppConfig(
         app_name=str(app_sec.get("name", "Gece Lena")),
-        version=str(app_sec.get("version", "0.3.0")),
+        version=str(app_sec.get("version", "0.4.0")),
         env=env_name,
         timezone=str(app_sec.get("timezone", "Europe/Istanbul")),
         theme=str(app_sec.get("theme", "crimson-lab")),

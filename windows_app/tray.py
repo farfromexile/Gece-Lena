@@ -1,4 +1,4 @@
-"""Gece Lena Windows sistem tepsisi uygulamasi (pystray + arka plan uvicorn + masaustu penceresi)."""
+"""Gece Lena Windows backend ve native Flutter masaustu baslaticisi."""
 
 from __future__ import annotations
 
@@ -150,7 +150,7 @@ def _load_tray_icon_image(icon_path: Path = DEFAULT_ICON_PATH) -> Image.Image:
 
 
 class GeceLenaTrayApp:
-    """Sistem tepsisinde calisan, FastAPI backend'i ve masaustu penceresini yoneten uygulama."""
+    """Sistem tepsisinde calisan, FastAPI backend'i ve native Flutter uygulamasini yoneten uygulama."""
 
     def __init__(
         self,
@@ -186,7 +186,7 @@ class GeceLenaTrayApp:
             return
         res = open_desktop_window(url=url)
         if not res.get("ok"):
-            self._notify("Gece Lena Paneli", str(res.get("error") or "Pencere acilamadi."))
+            self._notify("Gece Lena Paneli", str(res.get("error") or "Native uygulama acilamadi."))
 
     def _on_open_panel(self, _icon: Any = None, _item: Any = None) -> None:
         threading.Thread(
@@ -267,21 +267,39 @@ class GeceLenaTrayApp:
             self.server.stop()
 
 
+def run_backend_only(host: str, port: int, app_target: str = "backend.main:app") -> None:
+    """Flutter kendi tepsi desteğini kullanırken yalnızca FastAPI sunucusunu çalıştırır."""
+    if uvicorn is None:
+        raise RuntimeError("Backend calistirmak icin 'uvicorn' paketi yuklu olmalidir.")
+    uvicorn.run(app_target, host=host, port=port, log_level="info")
+
+
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     default_host, default_port = _load_default_host_port()
-    parser = argparse.ArgumentParser(description="Gece Lena Windows sistem tepsisi ve masaüstü başlatıcı")
+    parser = argparse.ArgumentParser(
+        description="Gece Lena Windows backend ve native Flutter başlatıcısı"
+    )
     parser.add_argument("--host", default=default_host, help="Backend dinleme adresi")
     parser.add_argument("--port", type=int, default=default_port, help="Backend port numarasi")
     parser.add_argument(
         "--no-window",
         action="store_true",
-        help="Acilista masaustu penceresini acmadan yalnizca sistem tepsisinde baslat",
+        help="Acilista native Flutter penceresini acmadan yalnizca sistem tepsisinde baslat",
+    )
+    parser.add_argument(
+        "--backend-only",
+        action="store_true",
+        help="Tepsi ikonu veya Flutter penceresi acmadan yalnizca FastAPI backend sunucusunu baslat",
     )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
+    if args.backend_only:
+        run_backend_only(host=args.host, port=args.port)
+        return
+
     tray = GeceLenaTrayApp(
         host=args.host,
         port=args.port,

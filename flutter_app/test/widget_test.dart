@@ -1,0 +1,26 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gece_lena/main.dart';
+import 'package:gece_lena/services/api_client.dart';
+
+void main() {
+  testWidgets('Gece Lena Crimson Lab kabuğu ve 5 sekme yüklenir', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = GeceLenaApiClient(autoInit: false);
+    await tester.pumpWidget(GeceLenaApp(api: api));
+    await tester.pump();
+
+    expect(find.text('GECE LENA'), findsOneWidget);
+    expect(find.text('EXILE CYBER LABS'), findsOneWidget);
+    expect(find.textContaining('Merhaba Nihat'), findsOneWidget);
+    expect(find.text('Komuta Merkezi'), findsWidgets);
+    expect(find.text('Ekran & Dikte'), findsOneWidget);
+    expect(find.text('Hafıza & Obsidian'), findsOneWidget);
+    expect(find.text('Harcama & Dekont'), findsOneWidget);
+    expect(find.text('Araştırma, Blog & ADB'), findsOneWidget);
+  });
+}

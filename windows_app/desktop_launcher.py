@@ -1,64 +1,34 @@
-"""Gece Lena masaustu uygulama penceresi baslaticisi (Edge/Chrome --app modu)."""
+"""Gece Lena native Flutter Windows masaustu uygulamasi (.exe) baslaticisi."""
 
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
-import tempfile
 import time
 import urllib.error
 import urllib.request
-import webbrowser
 from pathlib import Path
 from typing import Any
 
 DEFAULT_APP_URL = "http://127.0.0.1:8765"
-
-_BROWSER_CANDIDATES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
-    (
-        "edge",
-        ("msedge", "msedge.exe"),
-        (
-            r"%PROGRAMFILES(X86)%\Microsoft\Edge\Application\msedge.exe",
-            r"%PROGRAMFILES%\Microsoft\Edge\Application\msedge.exe",
-            r"%LOCALAPPDATA%\Microsoft\Edge\Application\msedge.exe",
-        ),
-    ),
-    (
-        "chrome",
-        ("chrome", "chrome.exe"),
-        (
-            r"%PROGRAMFILES%\Google\Chrome\Application\chrome.exe",
-            r"%PROGRAMFILES(X86)%\Google\Chrome\Application\chrome.exe",
-            r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe",
-        ),
-    ),
-)
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
-def find_app_browser() -> tuple[str | None, str | None]:
-    """Windows'ta --app modunu destekleyen Edge veya Chrome yolunu dondurur."""
-    for browser_name, commands, paths in _BROWSER_CANDIDATES:
-        for cmd in commands:
-            found = shutil.which(cmd)
-            if found:
-                return browser_name, found
-        for raw_path in paths:
-            expanded = os.path.expandvars(raw_path)
-            if expanded and Path(expanded).is_file():
-                return browser_name, expanded
-    return None, None
+def get_flutter_exe_candidates(project_root: Path | None = None) -> tuple[Path, ...]:
+    """Derlenmis native Flutter Windows calistirilabilir aday yollarini dondurur."""
+    root = Path(project_root) if project_root is not None else _PROJECT_ROOT
+    return (
+        root / "flutter_app" / "build" / "windows" / "x64" / "runner" / "Release" / "gece_lena.exe",
+        root / "flutter_app" / "build" / "windows" / "x64" / "runner" / "Debug" / "gece_lena.exe",
+    )
 
 
-def get_default_profile_dir() -> Path:
-    """Bagimsiz masaustu penceresi icin yerel kullanici profil klasorunu dondurur."""
-    local_app_data = os.environ.get("LOCALAPPDATA")
-    if local_app_data:
-        profile = Path(local_app_data) / "GeceLena" / "desktop-profile"
-    else:
-        profile = Path(tempfile.gettempdir()) / "gece-lena-desktop-profile"
-    return profile
+def find_flutter_executable(project_root: Path | None = None) -> Path | None:
+    """Mevcut native Flutter gece_lena.exe dosyasini bulur (yoksa None)."""
+    for candidate in get_flutter_exe_candidates(project_root):
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 def wait_for_server(
@@ -84,76 +54,65 @@ def wait_for_server(
 
 def open_desktop_window(
     url: str = DEFAULT_APP_URL,
-    width: int = 1440,
-    height: int = 900,
-    profile_dir: str | Path | None = None,
+    executable: str | Path | None = None,
+    project_root: Path | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Gece Lena panelini adres cubuksuz gercek masaustu penceresi olarak acar.
+    """Gece Lena native Flutter masaustu uygulamasini (.exe) baslatir.
 
-    Edge veya Chrome bulunamazsa varsayilan tarayicida (webbrowser.open) acar.
+    Tarayici bagimliligi yoktur; yalnizca derlenmis native gece_lena.exe acilir.
     """
-    browser_name, browser_exe = find_app_browser()
-    profile_path = Path(profile_dir) if profile_dir is not None else get_default_profile_dir()
-
-    if browser_exe:
-        argv = [
-            browser_exe,
-            f"--app={url}",
-            f"--window-size={int(width)},{int(height)}",
-            f"--user-data-dir={profile_path}",
-            "--no-first-run",
-            "--disable-default-apps",
-        ]
-        result: dict[str, Any] = {
-            "ok": True,
-            "mode": "app_window",
-            "browser": browser_name,
-            "executable": browser_exe,
+    exe_path = Path(executable) if executable is not None else find_flutter_executable(project_root)
+    if exe_path is None or (not dry_run and not exe_path.is_file()):
+        expected = get_flutter_exe_candidates(project_root)[0]
+        return {
+            "ok": False,
+            "mode": "native_flutter",
+            "executable": str(exe_path) if exe_path is not None else str(expected),
             "url": url,
-            "window_size": f"{int(width)},{int(height)}",
-            "profile_dir": str(profile_path),
-            "argv": argv,
+            "argv": None,
             "launched": False,
             "dry_run": dry_run,
+            "error": (
+                f"Native Flutter uygulamasi bulunamadi: {expected}. "
+                "Once 'flutter build windows --release' calistirin."
+            ),
         }
-        if dry_run:
-            return result
 
-        try:
-            profile_path.mkdir(parents=True, exist_ok=True)
-            creationflags = 0
-            if os.name == "nt":
-                creationflags = (
-                    getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
-                    | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
-                )
-            subprocess.Popen(argv, close_fds=True, creationflags=creationflags)
-            result["launched"] = True
-            return result
-        except Exception as exc:
-            return {
-                **result,
-                "ok": False,
-                "error": f"Masaustu penceresi acilamadi: {exc}",
-            }
-
-    fallback_result: dict[str, Any] = {
+    argv = [str(exe_path)]
+    result: dict[str, Any] = {
         "ok": True,
-        "mode": "webbrowser_fallback",
-        "browser": "default",
-        "executable": None,
+        "mode": "native_flutter",
+        "executable": str(exe_path),
         "url": url,
-        "window_size": f"{int(width)},{int(height)}",
-        "profile_dir": None,
-        "argv": None,
+        "argv": argv,
         "launched": False,
         "dry_run": dry_run,
     }
     if dry_run:
-        return fallback_result
+        return result
 
-    opened = webbrowser.open(url)
-    fallback_result["launched"] = bool(opened)
-    fallback_result["ok"] = bool(opened)
-    return fallback_result
+    try:
+        env = os.environ.copy()
+        env.setdefault("GECE_LENA_API_URL", url)
+        creationflags = 0
+        if os.name == "nt":
+            creationflags = (
+                getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+                | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+            )
+        subprocess.Popen(
+            argv,
+            cwd=str(exe_path.parent),
+            env=env,
+            close_fds=True,
+            creationflags=creationflags,
+        )
+        result["launched"] = True
+        return result
+    except Exception as exc:
+        return {
+            **result,
+            "ok": False,
+            "error": f"Native Flutter uygulamasi baslatilamadi: {exc}",
+        }

@@ -1,3 +1,3 @@
 """Gece Lena merkezi Windows backend paketi."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

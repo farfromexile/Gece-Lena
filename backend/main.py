@@ -10,8 +10,6 @@ from typing import AsyncIterator
 
 from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 
 from backend.api import commands, expenses, health, memory, research, screen, stats
 from backend.auth import verify_bearer_token, verify_websocket_token
@@ -95,21 +93,16 @@ def create_app(config: AppConfig | None = None, state: AppState | None = None) -
         allow_headers=["*"],
     )
 
-    # Masaüstü UI statik dosyaları (/ui) ve ana sayfa (/)
-    web_ui_dir = cfg.project_root / "web_ui"
-    app.mount("/ui", StaticFiles(directory=str(web_ui_dir), check_dir=False), name="ui")
-
-    @app.get("/", include_in_schema=False)
-    async def ui_index():
-        index_file = web_ui_dir / "index.html"
-        if index_file.is_file():
-            return FileResponse(index_file, media_type="text/html; charset=utf-8")
+    # Kök bilgi ucu (Native Flutter istemcileri için temiz JSON API durumu)
+    @app.get("/", tags=["system"])
+    async def api_root() -> dict:
         return {
             "status": "ok",
             "app": cfg.app_name,
             "version": cfg.version,
-            "theme": "crimson-lab",
-            "message": "web_ui/index.html henüz oluşturulmadı.",
+            "ui": "native-flutter",
+            "theme": cfg.theme,
+            "uptime_seconds": app_state.uptime_seconds(),
         }
 
     # Yerel masaüstü UI oturum bootstrap ucu (sadece loopback IP'lerine izin verilir)

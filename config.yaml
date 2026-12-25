@@ -3,7 +3,7 @@
 
 app:
   name: "Gece Lena"
-  version: "0.3.0"
+  version: "0.4.0"
   env: "development" # development | production
   timezone: "Europe/Istanbul"
   theme: "crimson-lab"
@@ -11,9 +11,12 @@ app:
 persona:
   name: "Gece Lena"
   role: "daughter"
-  user_call: "baba"
+  user_call: "Nihat"
+  user_names:
+    - "Nihat"
+    - "Burak"
   tone: "sıcak, zeki, sadık, doğal Türkçe"
-  greeting: "Merhaba baba, hazırım."
+  greeting: "Merhaba Nihat, hazırım."
 
 server:
   host: "0.0.0.0"
