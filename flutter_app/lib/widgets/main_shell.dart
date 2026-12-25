@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../screens/command_center_screen.dart';
@@ -6,6 +9,7 @@ import '../screens/integrations_screen.dart';
 import '../screens/memory_screen.dart';
 import '../screens/screen_voice_screen.dart';
 import '../services/api_client.dart';
+import '../services/tray_service.dart';
 import '../theme/crimson_theme.dart';
 
 class _NavItem {
@@ -481,6 +485,24 @@ class _TopBar extends StatelessWidget {
               ),
             ),
           ),
+          if (!compact && !kIsWeb && Platform.isWindows) ...[
+            const SizedBox(width: 8),
+            Tooltip(
+              message: 'Sistem tepsisine gizle',
+              child: OutlinedButton(
+                onPressed: () => TrayService.instance.hideToTray(),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(38, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                ),
+                child: const Icon(
+                  Icons.minimize_rounded,
+                  size: 16,
+                  color: CrimsonColors.textMuted,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

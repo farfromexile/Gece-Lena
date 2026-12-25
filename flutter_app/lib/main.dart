@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -11,9 +12,12 @@ import 'widgets/main_shell.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb && Platform.isWindows) {
-    await TrayService.instance.initialize();
+    await TrayService.instance.ensureWindowInitialized();
   }
   runApp(GeceLenaApp(api: GeceLenaApiClient()));
+  if (!kIsWeb && Platform.isWindows) {
+    unawaited(TrayService.instance.initialize());
+  }
 }
 
 class GeceLenaApp extends StatefulWidget {
