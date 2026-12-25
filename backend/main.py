@@ -3,15 +3,21 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import html
 import json
 import logging
+import os
+import re
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import AsyncIterator
+from urllib.parse import urlencode
 
+import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from backend.api import commands, expenses, health, memory, research, screen, stats, voice
 from backend.auth import verify_bearer_token, verify_websocket_token
@@ -119,21 +125,49 @@ def create_app(config: AppConfig | None = None, state: AppState | None = None) -
             "uptime_seconds": app_state.uptime_seconds(),
         }
 
-    # Yerel masaüstü UI oturum bootstrap ucu (sadece loopback IP'lerine izin verilir)
+    # Yerel loopback kontrolü (ui-bootstrap ve spotify/login için)
     _loopback_hosts = {"127.0.0.1", "::1", "localhost", "testclient"}
 
-    @app.get("/api/config/ui-bootstrap", tags=["system"])
-    async def ui_bootstrap(request: Request) -> dict:
+    def _is_loopback_request(request: Request) -> bool:
         client_host = (request.client.host if request.client else "").strip().lower()
         forwarded = request.headers.get("x-forwarded-for", "").strip()
         if forwarded:
             first_ip = forwarded.split(",", 1)[0].strip().lower()
             if first_ip not in _loopback_hosts:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="ui-bootstrap yalnızca yerel (loopback) istemcilere açıktır.",
-                )
-        if client_host not in _loopback_hosts:
+                return False
+        return client_host in _loopback_hosts
+
+    def _upsert_env_value(env_path: Path, key: str, value: str) -> None:
+        pattern = re.compile(rf"^\s*#?\s*{re.escape(key)}\s*=.*$")
+        new_line = f"{key}={value}"
+        lines: list[str] = []
+        if env_path.is_file():
+            lines = env_path.read_text(encoding="utf-8").splitlines()
+        replaced = False
+        updated: list[str] = []
+        for line in lines:
+            if not replaced and pattern.match(line):
+                updated.append(new_line)
+                replaced = True
+            else:
+                updated.append(line)
+        if not replaced:
+            updated.append(new_line)
+        env_path.write_text("\n".join(updated) + "\n", encoding="utf-8")
+
+    def _render_spotify_html(body_html: str) -> str:
+        return f"""<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Gece Lena — Spotify OAuth</title></head>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#09080A;color:#FAF8F5;font-family:Segoe UI,system-ui,sans-serif;padding:24px;">
+  <div style="max-width:560px;width:100%;background:#131115;border:1px solid #312B36;border-radius:16px;padding:28px;">
+    <div style="font-size:12px;letter-spacing:0.12em;color:#4EC5D4;margin-bottom:8px;">GECE LENA · EXILE CYBER LABS</div>
+    {body_html}
+  </div>
+</body></html>"""
+
+    @app.get("/api/config/ui-bootstrap", tags=["system"])
+    async def ui_bootstrap(request: Request) -> dict:
+        if not _is_loopback_request(request):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="ui-bootstrap yalnızca yerel (loopback) istemcilere açıktır.",
@@ -146,7 +180,39 @@ def create_app(config: AppConfig | None = None, state: AppState | None = None) -
             "persona": cfg.persona,
         }
 
-    # Spotify OAuth geri dönüş ucu (tarayıcı yönlendirmesi için public)
+    # Spotify OAuth tek-tık giriş (yalnızca yerel loopback)
+    @app.get("/api/spotify/login", tags=["integrations"])
+    async def spotify_login(request: Request):
+        if not _is_loopback_request(request):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="spotify/login yalnızca yerel (loopback) istemcilere açıktır.",
+            )
+        client_id = (cfg.spotify_client_id or os.getenv("SPOTIFY_CLIENT_ID", "")).strip()
+        if not client_id:
+            body_html = (
+                '<h1 style="color:#F25C7A;margin:0 0 12px;font-size:20px;">'
+                "SPOTIFY_CLIENT_ID Eksik</h1>"
+                '<p style="color:#9A929E;margin:0;">Önce yerel .env dosyasına '
+                "SPOTIFY_CLIENT_ID ve SPOTIFY_CLIENT_SECRET ekleyin.</p>"
+            )
+            return HTMLResponse(_render_spotify_html(body_html), status_code=400)
+
+        query = urlencode(
+            {
+                "client_id": client_id,
+                "response_type": "code",
+                "redirect_uri": cfg.spotify_redirect_uri,
+                "scope": "user-modify-playback-state user-read-playback-state user-read-currently-playing",
+                "show_dialog": "true",
+            }
+        )
+        return RedirectResponse(
+            url=f"https://accounts.spotify.com/authorize?{query}",
+            status_code=status.HTTP_302_FOUND,
+        )
+
+    # Spotify OAuth geri dönüş ucu (tarayıcı yönlendirmesi için public; otomatik refresh_token değişimi)
     @app.get("/api/spotify/callback", tags=["integrations"])
     async def spotify_callback(
         request: Request,
@@ -155,43 +221,124 @@ def create_app(config: AppConfig | None = None, state: AppState | None = None) -
         state: str | None = Query(default=None),
     ):
         accept = request.headers.get("accept", "").lower()
-        payload = {
-            "ok": bool(code and not error),
-            "code": code,
-            "error": error,
-            "state": state,
-            "message": (
-                "Spotify yetkilendirme kodu alındı. Bu kodu OAuth kurulumunda kullanabilirsiniz."
-                if code and not error
-                else f"Spotify yetkilendirmesi tamamlanamadı: {error or 'code parametresi eksik'}"
-            ),
-        }
-        if "application/json" in accept and "text/html" not in accept:
-            return JSONResponse(payload, status_code=200 if payload["ok"] else 400)
+        wants_json = "application/json" in accept and "text/html" not in accept
 
-        safe_code = html.escape(code or "")
-        safe_error = html.escape(error or "")
-        if code and not error:
-            body_html = f"""
-                <h1 style="color:#C8EB78;margin:0 0 12px;font-size:20px;">Spotify Bağlantısı Hazır</h1>
-                <p style="color:#9A929E;margin:0 0 16px;">Yetkilendirme kodu başarıyla alındı. Aşağıdaki kodu kopyalayıp Gece Lena Spotify kurulumunda kullanabilirsin.</p>
-                <pre id="sp-code" style="background:#1E1B21;border:1px solid #312B36;border-radius:10px;padding:12px;color:#FAF8F5;white-space:pre-wrap;word-break:break-all;font-size:13px;">{safe_code}</pre>
-                <button onclick="navigator.clipboard.writeText(document.getElementById('sp-code').textContent)" style="margin-top:14px;background:#F25C7A;color:#09080A;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;">Kodu Kopyala</button>
-            """
-        else:
-            body_html = f"""
-                <h1 style="color:#F25C7A;margin:0 0 12px;font-size:20px;">Spotify Yetkilendirme Hatası</h1>
-                <p style="color:#9A929E;margin:0;">{safe_error or "Yetkilendirme kodu (code) alınamadı. Lütfen tekrar deneyin."}</p>
-            """
-        page = f"""<!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><title>Gece Lena — Spotify OAuth</title></head>
-<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#09080A;color:#FAF8F5;font-family:Segoe UI,system-ui,sans-serif;padding:24px;">
-  <div style="max-width:560px;width:100%;background:#131115;border:1px solid #312B36;border-radius:16px;padding:28px;">
-    <div style="font-size:12px;letter-spacing:0.12em;color:#4EC5D4;margin-bottom:8px;">GECE LENA · EXILE CYBER LABS</div>
-    {body_html}
-  </div>
-</body></html>"""
-        return HTMLResponse(page, status_code=200 if payload["ok"] else 400)
+        if error or not code:
+            safe_error = html.escape(error or "")
+            payload = {
+                "ok": False,
+                "error": error or "missing_code",
+                "state": state,
+                "message": f"Spotify yetkilendirmesi tamamlanamadı: {error or 'code parametresi eksik'}",
+            }
+            if wants_json:
+                return JSONResponse(payload, status_code=400)
+            body_html = (
+                '<h1 style="color:#F25C7A;margin:0 0 12px;font-size:20px;">'
+                "Spotify Yetkilendirme Hatası</h1>"
+                f'<p style="color:#9A929E;margin:0;">{safe_error or "Yetkilendirme kodu (code) alınamadı. Lütfen tekrar deneyin."}</p>'
+            )
+            return HTMLResponse(_render_spotify_html(body_html), status_code=400)
+
+        client_id = (cfg.spotify_client_id or os.getenv("SPOTIFY_CLIENT_ID", "")).strip()
+        client_secret = (cfg.spotify_client_secret or os.getenv("SPOTIFY_CLIENT_SECRET", "")).strip()
+
+        if client_id and client_secret:
+            basic_raw = f"{client_id}:{client_secret}".encode("utf-8")
+            basic_hdr = base64.b64encode(basic_raw).decode("ascii")
+            try:
+                async with httpx.AsyncClient(timeout=15.0) as client:
+                    resp = await client.post(
+                        "https://accounts.spotify.com/api/token",
+                        data={
+                            "grant_type": "authorization_code",
+                            "code": code,
+                            "redirect_uri": cfg.spotify_redirect_uri,
+                        },
+                        headers={
+                            "Authorization": f"Basic {basic_hdr}",
+                            "Content-Type": "application/x-www-form-urlencoded",
+                        },
+                    )
+                token_data = resp.json() if resp.content else {}
+            except Exception as exc:
+                safe_exc = html.escape(str(exc))
+                if wants_json:
+                    return JSONResponse(
+                        {"ok": False, "error": "token_exchange_failed", "message": str(exc)},
+                        status_code=502,
+                    )
+                body_html = (
+                    '<h1 style="color:#F25C7A;margin:0 0 12px;font-size:20px;">Token Alınamadı</h1>'
+                    f'<p style="color:#9A929E;margin:0;">Spotify token isteği başarısız: {safe_exc}</p>'
+                )
+                return HTMLResponse(_render_spotify_html(body_html), status_code=502)
+
+            refresh_token = str(token_data.get("refresh_token") or "").strip()
+            if resp.status_code == 200 and refresh_token:
+                env_path = cfg.project_root / ".env"
+                _upsert_env_value(env_path, "SPOTIFY_REFRESH_TOKEN", refresh_token)
+                os.environ["SPOTIFY_REFRESH_TOKEN"] = refresh_token
+                cfg.spotify_refresh_token = refresh_token
+
+                sp_client = getattr(app_state, "spotify", None)
+                if sp_client is not None:
+                    sp_client.client_id = client_id
+                    sp_client.client_secret = client_secret
+                    sp_client.redirect_uri = cfg.spotify_redirect_uri
+                    sp_client.refresh_token = refresh_token
+                    sp_client._sp = None
+                    sp_client._access_token = None
+                    app_state.module_status["integrations.spotify"] = "configured"
+
+                await app_state.event_bus.publish(
+                    "integrations.spotify_connected",
+                    {"configured": True},
+                    source="oauth",
+                )
+                if wants_json:
+                    return JSONResponse(
+                        {"ok": True, "configured": True, "message": "Spotify Premium bağlandı."}
+                    )
+                body_html = (
+                    '<h1 style="color:#C8EB78;margin:0 0 12px;font-size:22px;">'
+                    "Spotify Premium Bağlandı!</h1>"
+                    '<p style="color:#FAF8F5;margin:0 0 8px;">Gece Lena artık Spotify hesabını anında kontrol edebilir.</p>'
+                    '<p style="color:#9A929E;margin:0;font-size:13px;">Bu sekmeyi güvenle kapatabilirsin.</p>'
+                )
+                return HTMLResponse(_render_spotify_html(body_html), status_code=200)
+
+            err_desc = str(
+                token_data.get("error_description")
+                or token_data.get("error")
+                or f"HTTP {resp.status_code}"
+            )
+            if wants_json:
+                return JSONResponse(
+                    {"ok": False, "error": "token_exchange_error", "message": err_desc},
+                    status_code=400,
+                )
+            body_html = (
+                '<h1 style="color:#F25C7A;margin:0 0 12px;font-size:20px;">Spotify Token Hatası</h1>'
+                f'<p style="color:#9A929E;margin:0;">{html.escape(err_desc)}</p>'
+            )
+            return HTMLResponse(_render_spotify_html(body_html), status_code=400)
+
+        payload = {
+            "ok": True,
+            "code": code,
+            "state": state,
+            "message": "Spotify yetkilendirme kodu alındı. Otomatik değişim için .env içine SPOTIFY_CLIENT_ID ve SPOTIFY_CLIENT_SECRET ekleyin.",
+        }
+        if wants_json:
+            return JSONResponse(payload, status_code=200)
+        safe_code = html.escape(code)
+        body_html = (
+            '<h1 style="color:#C8EB78;margin:0 0 12px;font-size:20px;">Spotify Bağlantısı Hazır</h1>'
+            '<p style="color:#9A929E;margin:0 0 16px;">Yetkilendirme kodu alındı. Otomatik yenileme için .env dosyasına client bilgilerini ekleyip /api/spotify/login ile tekrar bağlanabilirsin.</p>'
+            f'<pre id="sp-code" style="background:#1E1B21;border:1px solid #312B36;border-radius:10px;padding:12px;color:#FAF8F5;white-space:pre-wrap;word-break:break-all;font-size:13px;">{safe_code}</pre>'
+        )
+        return HTMLResponse(_render_spotify_html(body_html), status_code=200)
 
     # Public sağlık ucu (token gerektirmez)
     @app.get("/healthz", tags=["system"])
