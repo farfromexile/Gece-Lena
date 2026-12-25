@@ -267,36 +267,60 @@ class ChatEngine:
                 }
             )
 
-        # 5) Spotify kontrolü
+        # 5) Spotify / müzik doğal Türkçe kontrolü ("spotify" kelimesi geçmese bile!)
         spotify_action: str | None = None
         spotify_query: str | None = None
         spotify_vol: int | None = None
-        if "spotify" in low:
-            if any(kw in low for kw in ("duraklat", "durdur", "pause")):
+
+        has_music_ctx = any(
+            kw in low for kw in ("spotify", "şarkı", "şarkıyı", "müzik", "müziği", "parça", "parçayı")
+        )
+        has_bare_play_cmd = any(
+            kw in low for kw in ("devam ettir", "devam et", "kaldığı yerden", "duraklat")
+        )
+
+        if has_music_ctx or has_bare_play_cmd:
+            is_pause = any(kw in low for kw in ("duraklat", "durdur", "pause", "sustur"))
+            is_next = any(kw in low for kw in ("sonraki", "atla", "şarkıyı değiştir", "next", "parçayı değiştir"))
+            is_prev = any(kw in low for kw in ("önceki", "başa al", "prev"))
+            is_volume = any(kw in low for kw in ("sesini", "ses seviyes", "ses ", "sesi "))
+            is_resume_or_play = any(
+                kw in low
+                for kw in (
+                    "devam ettir",
+                    "devam et",
+                    "kaldığı yerden",
+                    "oynat",
+                    "çal",
+                    "başlat",
+                    "play",
+                    "resume",
+                    "sürdür",
+                )
+            )
+            # Yalın "spotify aç" (oynatma fiili olmadan) uygulama başlatıcıya gitsin
+            if is_pause:
                 spotify_action = "pause"
-            elif any(kw in low for kw in ("sonraki", "atla", "geç", "next")):
+            elif is_next:
                 spotify_action = "next"
-            elif any(kw in low for kw in ("önceki", "geri", "prev")):
+            elif is_prev:
                 spotify_action = "prev"
-            elif "ses" in low:
+            elif is_volume and re.search(r"\d{1,3}", low):
                 m_vol = re.search(r"(\d{1,3})", low)
                 spotify_action = "volume"
                 spotify_vol = max(0, min(100, int(m_vol.group(1)))) if m_vol else 50
-            elif any(kw in low for kw in ("çal", "oynat", "play")):
+            elif is_resume_or_play:
                 m_q = re.search(
-                    r"spotify(?:'da|da|\s+üzerinde)?\s+(.+?)\s+(?:çal|oynat|play)",
+                    r"spotify(?:'da|da|\s+üzerinde|\s+içinde)?\s+(.+?)\s+(?:çal|oynat|play)",
                     message,
                     flags=re.IGNORECASE,
                 )
-                if m_q:
+                generic_targets = {"şarkı", "şarkıyı", "müzik", "müziği", "parça", "parçayı"}
+                if m_q and _tr_lower(m_q.group(1).strip()) not in generic_targets:
                     spotify_action = "track"
                     spotify_query = m_q.group(1).strip()
                 else:
                     spotify_action = "play"
-        elif any(kw in low for kw in ("müziği durdur", "müziği duraklat", "şarkıyı durdur")):
-            spotify_action = "pause"
-        elif any(kw in low for kw in ("sonraki şarkı", "şarkıyı değiştir")):
-            spotify_action = "next"
 
         if spotify_action and self.state.router is not None:
             sp_res = await self.state.router.execute_spotify(
@@ -317,10 +341,11 @@ class ChatEngine:
                 }
             )
 
-        # 6) Uygulama açma (Spotify oynatma değilse)
-        if not spotify_action and any(
-            kw in low for kw in (" aç", "aç ", "aç.", "başlat", "çalıştır")
-        ) or re.match(r"^(?:obs|steam|chatgpt|antigravity|gemini|spotify|youtube)\s+aç\b", low):
+        # 6) Uygulama açma (Spotify oynatma komutu değilse)
+        if not spotify_action and (
+            any(kw in low for kw in (" aç", "aç ", "aç.", "başlat", "çalıştır"))
+            or re.match(r"^(?:obs|steam|chatgpt|antigravity|gemini|spotify|youtube)\s+aç\b", low)
+        ):
             matched_app: str | None = None
             for app_id, aliases in self._APP_PATTERNS:
                 if any(re.search(rf"\b{re.escape(al)}\b", low) for al in aliases):
@@ -359,7 +384,8 @@ class ChatEngine:
                         self.state.gemini.describe_screenshot, img_bytes, message
                     )
                     desc_txt = (
-                        desc.get("description")
+                        desc.get("answer")
+                        or desc.get("description")
                         or desc.get("text")
                         or desc.get("message")
                         or desc.get("error")
@@ -372,7 +398,7 @@ class ChatEngine:
                             "tool": "screen_analyze",
                             "label": "Ekran",
                             "ok": bool(desc.get("ok", True)) if isinstance(desc, dict) else True,
-                            "summary": _safe_short(desc_txt, 320),
+                            "summary": _safe_short(desc_txt, 800),
                             "data": {"mime_type": mime_type, "size_bytes": len(img_bytes), "analysis": desc},
                         }
                     )
@@ -558,8 +584,9 @@ class ChatEngine:
 
         prompt = (
             f"Sen Gece Lena'sın — sıcak, sadık, zeki ve doğal Türkçe konuşan kişisel asistansın. "
-            f"Kullanıcıya her zaman samimi ve saygılı şekilde sadece {names_str} (varsayılan: {user_call}) "
-            "diye hitap et; asla 'baba', 'babacığım', 'anne' veya benzeri aile hitapları kullanma. "
+            f"Kullanıcıya KESİNLİKLE 'baba' veya 'babacığım' deme; sadece {names_str} "
+            f"(varsayılan: {user_call}) diye hitap et. "
+            "Çalıştırılan araçlar listesi boşsa asla bir işlemi yaptığını iddia etme. "
             "Yanıtların kısa, öz, sıcak ve eylem odaklı olsun (genellikle 2-4 cümle).\n\n"
             f"=== AKTİF GERÇEKLER (Öncelikli) ===\n{ctx.get('facts_context') or 'Henüz kayıtlı aktif gerçek yok.'}\n\n"
             f"=== ANLIK DURUM ===\n- PC: {pc_text}\n- Son Nabız: {hr_text}\n- Aylık Harcama: {exp_text}\n\n"

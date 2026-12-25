@@ -1,5 +1,20 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [0.6.1] - 2026-12-25
+### Düzeltildi
+- **Galaxy Watch8 Classic Canlı Nabız Sensörü (`wear_app/`):**
+  - Wear OS 6 / Android 16+ için `android.permission.health.READ_HEART_RATE` izni eklendi (`BODY_SENSORS` korundu).
+  - `MainActivity.kt`: API 36+ `READ_HEART_RATE` kontrolü, `SENSOR_DELAY_FASTEST`, `15s` timeout, `GeceLenaHR` loglama ve ilk geçerli BPM'de anlık `onHeartRateSample` gönderimi.
+  - Canlı doğrulama (`SM_L500`): **2.3 sn** içinde yüksek doğruluklu (`acc=3`) **83 BPM** okundu ve PC'ye iletildi.
+- **Sohbet Spotify Komutları & Ekran Görme (`backend/chat_engine.py`):**
+  - Doğal Türkçe müzik/Spotify komutları (`"şarkıyı devam ettir"`, `"şarkıyı da devam ettir"`, `"Spotify içinde şarkıyı başlatabilir misin"`, `"şarkıyı durdur"`, `"müziği duraklat"`, `"sonraki/önceki şarkı"` vb.) `"spotify"` kelimesi geçmese bile doğru Spotify eylemine yönlendiriliyor; yalın `"spotify aç"` uygulama başlatıcıya gidiyor.
+  - `screen_analyze`: Gemini'nin gerçek ekran açıklaması olan `desc.get("answer")` ilk sıraya alındı ve özet limiti `800` karaktere çıkarıldı.
+- **Katı Hitap & Araç Dürüstlüğü Kuralı (`backend/chat_engine.py`, `integrations/gemini_research.py`):**
+  - Promptlara sadece **`Nihat`** / **`Burak`** hitabı ve araç çalıştırılmadan işlem iddia etmeme kuralı eklendi.
+
+### Doğrulandı
+- **19/19 `pytest`**, `py_compile`, `wear_app` `flutter analyze` (0 sorun) + `2/2 flutter test`, Watch8 Classic APK (48.6 MB) canlı doğrulandı.
+
 ## [0.6.0] - 2026-12-25
 ### Eklendi
 - **Akıllı Sohbet Beyni & Otomatik Araç Çağırma (`backend/chat_engine.py`, `backend/api/chat.py`):**

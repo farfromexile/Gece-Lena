@@ -7,8 +7,10 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.InputDevice
 import android.view.MotionEvent
 import io.flutter.embedding.android.FlutterActivity
@@ -33,9 +35,11 @@ class MainActivity : FlutterActivity(), SensorEventListener {
     companion object {
         private const val CHANNEL_NAME = "com.exilecyberlabs.gece_lena_wear/health"
         private const val ROTARY_CHANNEL_NAME = "com.exilecyberlabs.gece_lena_wear/rotary"
+        private const val PERM_READ_HEART_RATE = "android.permission.health.READ_HEART_RATE"
+        private const val LOG_TAG = "GeceLenaHR"
         private const val REQUEST_CODE_BODY_SENSORS = 4108
         private const val SAMPLE_INTERVAL_MS = 60_000L
-        private const val ONE_SHOT_TIMEOUT_MS = 5_000L
+        private const val ONE_SHOT_TIMEOUT_MS = 15_000L
         private const val SOURCE_DEVICE = "watch8-classic"
     }
 
@@ -47,6 +51,7 @@ class MainActivity : FlutterActivity(), SensorEventListener {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var isMonitoring = false
     private var isListenerRegistered = false
+    private var monitorSampleEmitted = false
     private var monitorIntervalMs = SAMPLE_INTERVAL_MS
 
     private var lastBpm: Int? = null
@@ -78,6 +83,10 @@ class MainActivity : FlutterActivity(), SensorEventListener {
 
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         heartRateSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_HEART_RATE)
+        Log.i(
+            LOG_TAG,
+            "configureFlutterEngine sdk=${Build.VERSION.SDK_INT} sensor=${heartRateSensor?.name} vendor=${heartRateSensor?.vendor} perm=${hasBodySensorsPermission()}"
+        )
 
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_NAME)
         healthChannel = channel
@@ -97,8 +106,25 @@ class MainActivity : FlutterActivity(), SensorEventListener {
         }
     }
 
+    private fun isPermissionDefined(permission: String): Boolean {
+        return try {
+            packageManager.getPermissionInfo(permission, 0)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun hasBodySensorsPermission(): Boolean {
-        return checkSelfPermission(Manifest.permission.BODY_SENSORS) == PackageManager.PERMISSION_GRANTED
+        val hasReadHr = checkSelfPermission(PERM_READ_HEART_RATE) == PackageManager.PERMISSION_GRANTED
+        val hasBodySensors = checkSelfPermission(Manifest.permission.BODY_SENSORS) == PackageManager.PERMISSION_GRANTED
+        return if (Build.VERSION.SDK_INT >= 36) {
+            hasReadHr
+        } else if (isPermissionDefined(PERM_READ_HEART_RATE)) {
+            hasReadHr || hasBodySensors
+        } else {
+            hasBodySensors
+        }
     }
 
     private fun isSensorAvailable(): Boolean {
@@ -125,17 +151,30 @@ class MainActivity : FlutterActivity(), SensorEventListener {
     }
 
     private fun registerSensorListener(): Boolean {
-        val manager = sensorManager ?: return false
-        val sensor = heartRateSensor ?: return false
-        if (!hasBodySensorsPermission()) return false
+        val manager = sensorManager
+        val sensor = heartRateSensor
+        if (manager == null || sensor == null) {
+            Log.w(LOG_TAG, "registerSensorListener: sensor veya manager null")
+            return false
+        }
+        val readHrOk = checkSelfPermission(PERM_READ_HEART_RATE) == PackageManager.PERMISSION_GRANTED
+        val bodyOk = checkSelfPermission(Manifest.permission.BODY_SENSORS) == PackageManager.PERMISSION_GRANTED
+        if (!hasBodySensorsPermission()) {
+            Log.w(LOG_TAG, "registerSensorListener: izin eksik (READ_HEART_RATE=$readHrOk, BODY_SENSORS=$bodyOk)")
+            return false
+        }
         if (isListenerRegistered) return true
 
         val registered = manager.registerListener(
             this,
             sensor,
-            SensorManager.SENSOR_DELAY_NORMAL
+            SensorManager.SENSOR_DELAY_FASTEST
         )
         isListenerRegistered = registered
+        Log.i(
+            LOG_TAG,
+            "registerSensorListener registered=$registered delay=FASTEST sensor=${sensor.name} READ_HEART_RATE=$readHrOk BODY_SENSORS=$bodyOk"
+        )
         return registered
     }
 
@@ -143,6 +182,7 @@ class MainActivity : FlutterActivity(), SensorEventListener {
         if (!isMonitoring && pendingOneShotResult == null && isListenerRegistered) {
             sensorManager?.unregisterListener(this)
             isListenerRegistered = false
+            Log.i(LOG_TAG, "unregisterSensorListenerIfIdle: dinleyici durduruldu")
         }
     }
 
@@ -159,11 +199,12 @@ class MainActivity : FlutterActivity(), SensorEventListener {
         }
 
         if (!hasBodySensorsPermission()) {
+            Log.w(LOG_TAG, "handleGetHeartRate: permission_denied")
             result.success(
                 buildStatusMap(
                     ok = false,
                     status = "permission_denied",
-                    message = "Nabız sensörü için BODY_SENSORS izni gerekli."
+                    message = "Nabız sensörü için READ_HEART_RATE izni gerekli."
                 )
             )
             return
@@ -252,17 +293,19 @@ class MainActivity : FlutterActivity(), SensorEventListener {
         }
 
         if (!hasBodySensorsPermission()) {
+            Log.w(LOG_TAG, "handleStartMonitor: permission_denied")
             result.success(
                 buildStatusMap(
                     ok = false,
                     status = "permission_denied",
-                    message = "Sürekli izleme için BODY_SENSORS izni gerekli."
+                    message = "Sürekli izleme için READ_HEART_RATE izni gerekli."
                 )
             )
             return
         }
 
         isMonitoring = true
+        monitorSampleEmitted = false
         val registered = registerSensorListener()
         if (!registered) {
             isMonitoring = false
@@ -291,8 +334,10 @@ class MainActivity : FlutterActivity(), SensorEventListener {
 
     private fun handleStopMonitor(result: MethodChannel.Result) {
         isMonitoring = false
+        monitorSampleEmitted = false
         mainHandler.removeCallbacks(periodicSampleRunnable)
         unregisterSensorListenerIfIdle()
+        Log.i(LOG_TAG, "handleStopMonitor: durduruldu")
         result.success(
             buildStatusMap(
                 ok = true,
@@ -308,7 +353,7 @@ class MainActivity : FlutterActivity(), SensorEventListener {
                 buildStatusMap(
                     ok = true,
                     status = "granted",
-                    message = "BODY_SENSORS izni zaten verilmiş."
+                    message = "Nabız sensörü izni zaten verilmiş."
                 )
             )
             return
@@ -322,7 +367,13 @@ class MainActivity : FlutterActivity(), SensorEventListener {
             )
         )
         pendingPermissionResult = result
-        requestPermissions(arrayOf(Manifest.permission.BODY_SENSORS), REQUEST_CODE_BODY_SENSORS)
+        val permsToRequest = if (Build.VERSION.SDK_INT >= 36 || isPermissionDefined(PERM_READ_HEART_RATE)) {
+            arrayOf(PERM_READ_HEART_RATE, Manifest.permission.BODY_SENSORS)
+        } else {
+            arrayOf(Manifest.permission.BODY_SENSORS)
+        }
+        Log.i(LOG_TAG, "handleRequestPermission: ${permsToRequest.joinToString(",")}")
+        requestPermissions(permsToRequest, REQUEST_CODE_BODY_SENSORS)
     }
 
     override fun onRequestPermissionsResult(
@@ -333,7 +384,11 @@ class MainActivity : FlutterActivity(), SensorEventListener {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQUEST_CODE_BODY_SENSORS) return
 
-        val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+        val granted = hasBodySensorsPermission()
+        Log.i(
+            LOG_TAG,
+            "onRequestPermissionsResult granted=$granted perms=${permissions.joinToString(",")} results=${grantResults.joinToString(",")}"
+        )
         val callback = pendingPermissionResult
         pendingPermissionResult = null
         callback?.success(
@@ -341,9 +396,9 @@ class MainActivity : FlutterActivity(), SensorEventListener {
                 ok = granted,
                 status = if (granted) "granted" else "permission_denied",
                 message = if (granted) {
-                    "BODY_SENSORS izni onaylandı."
+                    "Nabız sensörü izni onaylandı."
                 } else {
-                    "BODY_SENSORS izni reddedildi."
+                    "READ_HEART_RATE izni reddedildi."
                 }
             )
         )
@@ -353,6 +408,7 @@ class MainActivity : FlutterActivity(), SensorEventListener {
         if (event?.sensor?.type != Sensor.TYPE_HEART_RATE) return
         val raw = event.values.firstOrNull() ?: return
         val bpm = raw.roundToInt()
+        Log.i(LOG_TAG, "onSensorChanged raw=$raw bpm=$bpm acc=${event.accuracy}")
         if (bpm !in 25..260) return
 
         lastBpm = bpm
@@ -375,11 +431,26 @@ class MainActivity : FlutterActivity(), SensorEventListener {
                 )
             )
         }
+
+        // İzleyici aktifken ilk geçerli ölçümü 60 sn beklemeden Flutter'a anında ilet.
+        if (isMonitoring && !monitorSampleEmitted) {
+            monitorSampleEmitted = true
+            Log.i(LOG_TAG, "onSensorChanged -> immediate onHeartRateSample bpm=$bpm")
+            healthChannel?.invokeMethod(
+                "onHeartRateSample",
+                buildStatusMap(
+                    ok = true,
+                    status = "ok",
+                    message = "Canlı nabız ölçümü alındı."
+                )
+            )
+        }
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
         if (sensor?.type == Sensor.TYPE_HEART_RATE) {
             lastAccuracy = accuracy
+            Log.i(LOG_TAG, "onAccuracyChanged accuracy=$accuracy")
         }
     }
 

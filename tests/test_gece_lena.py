@@ -623,3 +623,76 @@ def test_chat_brain_actions_and_history(
     assert isinstance(h_body["messages"][1]["actions"], list)
 
 
+# ---------------------------------------------------------------------------
+# k) v0.6.1: Spotify doğal Türkçe yönlendirme ve ekran `answer` aktarımı
+# ---------------------------------------------------------------------------
+def test_chat_spotify_intents_and_screen_answer(
+    isolated_env, auth_headers: dict[str, str]
+) -> None:
+    client, state, _cfg, _vault_dir = isolated_env
+
+    recorded_calls: list[tuple[str, str | None, int | None]] = []
+
+    class _FakeSpotify:
+        def is_configured(self) -> bool:
+            return True
+
+        def control(self, action: str, value: int | None = None) -> dict:
+            recorded_calls.append((action, None, value))
+            return {"ok": True, "action": action, "message": f"Spotify komutu uygulandı: {action}"}
+
+        def play_track(self, query: str) -> dict:
+            recorded_calls.append(("track", query, None))
+            return {"ok": True, "track": query, "message": f"Çalınıyor: {query}"}
+
+    class _FakeGemini:
+        def is_configured(self) -> bool:
+            return True
+
+        def describe_screenshot(self, image_bytes: bytes, question: str = "") -> dict:
+            return {
+                "ok": True,
+                "answer": "Ekranda Crimson Lab kodu ve Gece Lena terminali açık.",
+            }
+
+        def generate_text(self, *_args, **_kwargs) -> dict:
+            return {"ok": False}
+
+    state.spotify = _FakeSpotify()
+    state.gemini = _FakeGemini()
+
+    for msg, expected_action in (
+        ("şarkıyı da devam ettir", "play"),
+        ("şarkıyı durdur", "pause"),
+        ("Spotify içinde şarkıyı başlatabilir misin", "play"),
+    ):
+        resp = client.post(
+            "/api/chat",
+            headers=auth_headers,
+            json={"message": msg, "source": "test"},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["ok"] is True
+        sp_actions = [a for a in body["actions"] if a["tool"] == "spotify"]
+        assert len(sp_actions) == 1, f"Beklenen spotify aksiyonu yok: {msg} -> {body['actions']}"
+        assert sp_actions[0]["ok"] is True
+        assert sp_actions[0]["data"]["action"] == expected_action
+
+    # Ekran analizi: desc["answer"] kaybolmadan özet ve yanıta taşınmalı
+    scr = client.post(
+        "/api/chat",
+        headers=auth_headers,
+        json={"message": "Ekranda ne var?", "include_screen": True, "source": "test"},
+    )
+    assert scr.status_code == 200
+    scr_body = scr.json()
+    assert scr_body["ok"] is True
+    scr_actions = [a for a in scr_body["actions"] if a["tool"] == "screen_analyze"]
+    assert len(scr_actions) == 1
+    assert "Crimson Lab kodu" in scr_actions[0]["summary"]
+    assert "Crimson Lab kodu" in scr_body["reply"]
+    assert "baba" not in scr_body["reply"].lower()
+
+
+

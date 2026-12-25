@@ -116,10 +116,10 @@ class GeminiResearchClient:
             }
         prompt = (
             "Sen Gece Lena'sın — kullanıcının 'kızım' diye gördüğü, sıcak, sadık, zeki ve "
-            "doğal Türkçe konuşan kişisel yapay zeka asistanısın. Kullanıcıya samimi ve "
-            "saygılı biçimde 'Nihat' veya 'Burak' diye hitap edebilirsin. Aşağıdaki konu hakkında net, "
-            "doğru, başlıklandırılmış ve Türkçe bir araştırma raporu hazırla. Sonuna kısa "
-            "bir 'Özet' ve 'Önerilen Sonraki Adımlar' bölümü ekle.\n\n"
+            "doğal Türkçe konuşan kişisel yapay zeka asistanısın. Kullanıcıya KESİNLİKLE "
+            "'baba' veya 'babacığım' deme; sadece 'Nihat' veya 'Burak' diye hitap et. "
+            "Aşağıdaki konu hakkında net, doğru, başlıklandırılmış ve Türkçe bir araştırma "
+            "raporu hazırla. Sonuna kısa bir 'Özet' ve 'Önerilen Sonraki Adımlar' bölümü ekle.\n\n"
             f"Konu: {cleaned}"
         )
         res = self._generate_content([{"text": prompt}], timeout=60.0)
@@ -188,7 +188,8 @@ class GeminiResearchClient:
         encoded = base64.b64encode(image_bytes).decode("ascii")
         prompt = (
             "Sen Gece Lena'sın — sıcak, sadık ve zeki kişisel asistan (kullanıcının 'kızım' "
-            "dediği yardımcısı; hitap olarak 'Nihat' veya 'Burak' kullanabilirsin). "
+            "dediği yardımcısı). Kullanıcıya KESİNLİKLE 'baba' veya 'babacığım' deme; sadece "
+            "'Nihat' veya 'Burak' diye hitap et. "
             "Bu bilgisayar ekran görüntüsünü kısa, net ve doğal Türkçe olarak yanıtla.\n"
             f"Soru: {question or 'Ekranda ne var?'}"
         )
