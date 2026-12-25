@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'models/wear_models.dart';
@@ -61,15 +62,25 @@ class WearHomeShell extends StatefulWidget {
   final SettingsStore settingsStore;
   final bool enableAutoTimers;
 
+  static const String rotaryChannelName =
+      'com.exilecyberlabs.gece_lena_wear/rotary';
+  static const int pageCount = 3;
+
   @override
   State<WearHomeShell> createState() => _WearHomeShellState();
 }
 
 class _WearHomeShellState extends State<WearHomeShell> {
+  static const MethodChannel _rotaryChannel =
+      MethodChannel(WearHomeShell.rotaryChannelName);
+  static const Duration _rotaryDebounce = Duration(milliseconds: 180);
+  static const double _rotaryThreshold = 0.05;
+
   final PageController _pageController = PageController();
 
   int _currentPage = 0;
   DateTime _now = DateTime.now();
+  DateTime? _lastRotaryAt;
 
   WearSettings _settings = const WearSettings(
     baseUrl: WearSettings.defaultBaseUrl,
@@ -91,6 +102,7 @@ class _WearHomeShellState extends State<WearHomeShell> {
   void initState() {
     super.initState();
     widget.healthChannel.onSample = _onNativeSample;
+    _rotaryChannel.setMethodCallHandler(_handleRotaryCall);
     unawaited(_bootstrap());
 
     if (widget.enableAutoTimers) {
@@ -333,10 +345,43 @@ class _WearHomeShellState extends State<WearHomeShell> {
     return check;
   }
 
+  Future<dynamic> _handleRotaryCall(MethodCall call) async {
+    if (call.method != 'onRotary') return null;
+    if (!mounted || !_pageController.hasClients) return null;
+    // Ayarlar bottom sheet açıkken arka plandaki sayfayı çevirme.
+    if (ModalRoute.of(context)?.isCurrent != true) return null;
+
+    final raw = call.arguments;
+    final double? delta = raw is num ? raw.toDouble() : null;
+    if (delta == null || delta.abs() < _rotaryThreshold) return null;
+
+    final now = DateTime.now();
+    if (_lastRotaryAt != null && now.difference(_lastRotaryAt!) < _rotaryDebounce) {
+      return null;
+    }
+
+    final direction = delta > 0 ? 1 : -1;
+    final target = (_currentPage + direction).clamp(0, WearHomeShell.pageCount - 1);
+    if (target == _currentPage) return null;
+
+    _lastRotaryAt = now;
+    setState(() => _currentPage = target);
+    unawaited(HapticFeedback.selectionClick());
+    unawaited(
+      _pageController.animateToPage(
+        target,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      ),
+    );
+    return null;
+  }
+
   @override
   void dispose() {
     _clockTimer?.cancel();
     _autoSyncTimer?.cancel();
+    _rotaryChannel.setMethodCallHandler(null);
     widget.healthChannel.onSample = null;
     _pageController.dispose();
     super.dispose();

@@ -9,6 +9,8 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Handler
 import android.os.Looper
+import android.view.InputDevice
+import android.view.MotionEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -30,6 +32,7 @@ class MainActivity : FlutterActivity(), SensorEventListener {
 
     companion object {
         private const val CHANNEL_NAME = "com.exilecyberlabs.gece_lena_wear/health"
+        private const val ROTARY_CHANNEL_NAME = "com.exilecyberlabs.gece_lena_wear/rotary"
         private const val REQUEST_CODE_BODY_SENSORS = 4108
         private const val SAMPLE_INTERVAL_MS = 60_000L
         private const val ONE_SHOT_TIMEOUT_MS = 5_000L
@@ -37,6 +40,7 @@ class MainActivity : FlutterActivity(), SensorEventListener {
     }
 
     private var healthChannel: MethodChannel? = null
+    private var rotaryChannel: MethodChannel? = null
     private var sensorManager: SensorManager? = null
     private var heartRateSensor: Sensor? = null
 
@@ -77,6 +81,7 @@ class MainActivity : FlutterActivity(), SensorEventListener {
 
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_NAME)
         healthChannel = channel
+        rotaryChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ROTARY_CHANNEL_NAME)
 
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
@@ -388,6 +393,41 @@ class MainActivity : FlutterActivity(), SensorEventListener {
         pendingOneShotDone = null
         pendingOneShotTimeout = null
         unregisterSensorListenerIfIdle()
+    }
+
+    private fun handleRotaryEvent(event: MotionEvent): Boolean {
+        if (event.action == MotionEvent.ACTION_SCROLL &&
+            event.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)
+        ) {
+            // Saat yönü pozitif, tersi negatif olacak şekilde standart Wear OS yönü.
+            val delta = -event.getAxisValue(MotionEvent.AXIS_SCROLL)
+            if (delta != 0f) {
+                rotaryChannel?.invokeMethod("onRotary", delta.toDouble())
+            }
+            return true
+        }
+        return false
+    }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent?): Boolean {
+        if (ev != null && handleRotaryEvent(ev)) {
+            return true
+        }
+        return super.dispatchGenericMotionEvent(ev)
+    }
+
+    override fun onGenericMotionEvent(event: MotionEvent?): Boolean {
+        if (event != null && handleRotaryEvent(event)) {
+            return true
+        }
+        return super.onGenericMotionEvent(event)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        window?.decorView?.post {
+            window?.decorView?.requestFocus()
+        }
     }
 
     override fun onDestroy() {

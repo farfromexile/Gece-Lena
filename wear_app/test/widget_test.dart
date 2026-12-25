@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gece_lena_wear/main.dart';
 import 'package:gece_lena_wear/models/wear_models.dart';
@@ -198,6 +199,98 @@ void main() {
       expect(find.text('Burak'), findsOneWidget);
       expect(find.text('Kaydet & Test Et'), findsOneWidget);
       expect(find.textContaining('baba'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Watch8 Classic döner çerçeve (rotary) 0 -> 1 -> 2 -> 1 sayfalarını gezer',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(480, 480);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final mockClient = MockClient((http.Request req) async {
+        if (req.url.path == '/api/stats') {
+          return http.Response(
+            jsonEncode({
+              'ok': true,
+              'system': {
+                'cpu': {'percent': 25.0},
+                'memory': {'percent': 48.0},
+                'gpu': {'available': true, 'temperature_c': 55.0},
+              },
+            }),
+            200,
+          );
+        }
+        if (req.url.path == '/api/expenses/summary') {
+          return http.Response(
+            jsonEncode({
+              'ok': true,
+              'summary': {'total_amount': 500.0, 'primary_currency': 'TRY'},
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 200);
+      });
+
+      await tester.pumpWidget(
+        GeceLenaWearApp(
+          apiClient: GeceLenaApiClient(httpClient: mockClient),
+          healthChannel: _FakeHealthChannel(
+            const HeartRateReading(
+              ok: true,
+              bpm: 72,
+              status: 'ok',
+              message: 'Hazır',
+              sensorAvailable: true,
+              permissionGranted: true,
+            ),
+          ),
+          settingsStore: _FakeSettingsStore(
+            const WearSettings(
+              baseUrl: 'http://192.168.1.238:8787',
+              token: 'gece-lena-dev-token',
+            ),
+          ),
+          enableAutoTimers: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const codec = StandardMethodCodec();
+      Future<void> sendRotary(double delta) async {
+        final data = codec.encodeMethodCall(MethodCall('onRotary', delta));
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          WearHomeShell.rotaryChannelName,
+          data,
+          (_) {},
+        );
+        await tester.pumpAndSettle();
+      }
+
+      // Başlangıç: sayfa 0 (Nabız)
+      expect(find.text('72'), findsOneWidget);
+
+      // 0 -> 1 (PC Durumu)
+      await sendRotary(1.0);
+      expect(find.text('PC DURUMU'), findsOneWidget);
+
+      // Debounce penceresi sonrası 1 -> 2 (Hızlı Komutlar)
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 220)),
+      );
+      await sendRotary(1.0);
+      expect(find.text('HIZLI KOMUTLAR'), findsOneWidget);
+
+      // Debounce penceresi sonrası 2 -> 1 (PC Durumu)
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 220)),
+      );
+      await sendRotary(-1.0);
+      expect(find.text('PC DURUMU'), findsOneWidget);
     },
   );
 }

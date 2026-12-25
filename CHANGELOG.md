@@ -1,5 +1,13 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [0.4.2] - 2026-12-25
+### Eklendi
+- **Galaxy Watch8 Classic Döner Çerçeve (Rotary Bezel) Desteği (`wear_app/`):**
+  - `MainActivity.kt`: `onGenericMotionEvent` / `dispatchGenericMotionEvent` ile `InputDevice.SOURCE_ROTARY_ENCODER` / `ACTION_SCROLL` yakalanıp `MethodChannel("com.exilecyberlabs.gece_lena_wear/rotary")` üzerinden Flutter'a iletiliyor (`onResume` focus desteği).
+  - `wear_app/lib/main.dart`: `0.05` eşik, `180ms` debounce ve `HapticFeedback.selectionClick()` ile 3 sayfa (Ana Nabız ↔ PC Durumu ↔ Hızlı Komutlar) arasında pürüzsüz (`220ms`, `Curves.easeOutCubic`) geçiş.
+  - `wear_app/test/widget_test.dart`: rotary `0 → 1 → 2 → 1` sayfa geçiş testi eklendi (`2/2` geçti).
+- **Canlı Kurulum:** `app-release.apk` (48.6 MB) Galaxy Watch8 Classic (`SM_L500`) üzerine yüklendi ve doğrulandı.
+
 ## [0.4.1] - 2026-12-25
 ### Değişti
 - **Varsayılan Port `8765` → `8787`:** `PhoneBoxAgent.exe` çakışmasını önlemek için tüm bileşenler (`config.yaml`, `.env.example`, `backend/config_loader.py`, `windows_app/tray.py`, `windows_app/desktop_launcher.py`, `start_gece_lena.bat`, `flutter_app/`, `wear_app/`) varsayılan **`8787`** portuna taşındı.
