@@ -1,5 +1,11 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [0.5.1] - 2026-12-25
+### Değişti / Eklendi
+- **Gemini Model Güncellemesi:** Varsayılan model `gemini-2.5-flash` → **`gemini-3.5-flash-lite`** (`config.yaml`, `.env.example`, `backend/config_loader.py`, `integrations/gemini_research.py`).
+- **Spotify OAuth Callback:** Varsayılan `redirect_uri` `http://127.0.0.1:8787/api/spotify/callback` yapıldı; `backend/main.py` içine public Türkçe HTML/JSON `GET /api/spotify/callback` ucu eklendi.
+- **Flutter Bağlantı Presetleri (`flutter_app/lib/screens/integrations_screen.dart`):** **"Tailscale (Dış Ağ)"** (`http://100.100.127.17:8787`) ve **"Ev Wi-Fi (LAN)"** (`http://192.168.1.238:8787`) 1 tık hızlı seçim çipleri eklendi; Windows `.exe` ve Galaxy A54 APK güncellendi.
+
 ## [0.5.0] - 2026-12-25
 ### Eklendi
 - **RTX 3060 Lokal Ses & Dikte (`voice/`, `backend/api/voice.py`):**

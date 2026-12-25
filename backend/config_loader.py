@@ -119,7 +119,7 @@ class AppConfig:
 
     spotify_client_id: str = ""
     spotify_client_secret: str = ""
-    spotify_redirect_uri: str = "http://127.0.0.1:8888/callback"
+    spotify_redirect_uri: str = "http://127.0.0.1:8787/api/spotify/callback"
     spotify_refresh_token: str = ""
 
     tuya_device_id: str = ""
@@ -131,7 +131,7 @@ class AppConfig:
     exile_blog_token: str | None = None
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
 
     adb_serial: str | None = None
 
@@ -266,7 +266,7 @@ def load_config(
         spotify_client_secret=os.getenv("SPOTIFY_CLIENT_SECRET", "").strip(),
         spotify_redirect_uri=os.getenv(
             "SPOTIFY_REDIRECT_URI",
-            str(sp_sec.get("redirect_uri", "http://127.0.0.1:8888/callback")),
+            str(sp_sec.get("redirect_uri", "http://127.0.0.1:8787/api/spotify/callback")),
         ).strip(),
         spotify_refresh_token=os.getenv("SPOTIFY_REFRESH_TOKEN", "").strip(),
         tuya_device_id=os.getenv("TUYA_DEVICE_ID", "").strip(),
@@ -280,7 +280,7 @@ def load_config(
         exile_blog_token=blog_token,
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
         gemini_model=os.getenv(
-            "GEMINI_MODEL", str(gm_sec.get("model", "gemini-2.5-flash"))
+            "GEMINI_MODEL", str(gm_sec.get("model", "gemini-3.5-flash-lite"))
         ).strip(),
         adb_serial=adb_serial,
         health_default_source=str(hlt_sec.get("heart_rate_source_default", "watch8-classic")),

@@ -22,9 +22,9 @@ GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 class GeminiResearchClient:
     """Gemini API tabanlı araştırma, OCR ve görsel analiz istemcisi."""
 
-    def __init__(self, api_key: str = "", model: str = "gemini-2.5-flash") -> None:
+    def __init__(self, api_key: str = "", model: str = "gemini-3.5-flash-lite") -> None:
         self.api_key = (api_key or "").strip()
-        self.model = (model or "gemini-2.5-flash").strip()
+        self.model = (model or "gemini-3.5-flash-lite").strip()
 
     def is_configured(self) -> bool:
         """Gemini API anahtarının tanımlı olup olmadığını döndürür."""

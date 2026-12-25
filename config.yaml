@@ -58,7 +58,7 @@ screen:
 integrations:
   spotify:
     enabled: false
-    redirect_uri: "http://127.0.0.1:8888/callback"
+    redirect_uri: "http://127.0.0.1:8787/api/spotify/callback"
   tuya:
     enabled: false
     version: 3.3
@@ -67,7 +67,7 @@ integrations:
     server_url: "https://exilecyberlabs.com/blog/mcp"
   gemini:
     enabled: false
-    model: "gemini-2.5-flash"
+    model: "gemini-3.5-flash-lite"
   adb:
     enabled: true
     serial: ""

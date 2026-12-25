@@ -418,6 +418,41 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
                       'Windows’ta yerel loopback (http://127.0.0.1:8787) kullanılır ve token otomatik çekilir. Android’de PC/Tailscale adresini ve Bearer token’ı gir.',
                       style: CrimsonTextStyles.muted,
                     ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ActionChip(
+                          avatar: const Icon(
+                            Icons.vpn_lock_outlined,
+                            size: 15,
+                            color: CrimsonColors.cyan,
+                          ),
+                          label: const Text('Tailscale (Dış Ağ)'),
+                          onPressed: () {
+                            setState(() {
+                              _urlCtrl.text = 'http://100.100.127.17:8787';
+                            });
+                            _toast('Tailscale adresi seçildi: http://100.100.127.17:8787');
+                          },
+                        ),
+                        ActionChip(
+                          avatar: const Icon(
+                            Icons.wifi_rounded,
+                            size: 15,
+                            color: CrimsonColors.acid,
+                          ),
+                          label: const Text('Ev Wi-Fi (LAN)'),
+                          onPressed: () {
+                            setState(() {
+                              _urlCtrl.text = 'http://192.168.1.238:8787';
+                            });
+                            _toast('Ev Wi-Fi adresi seçildi: http://192.168.1.238:8787');
+                          },
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 12),
                     Row(
                       children: [

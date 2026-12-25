@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import asyncio
+import html
 import json
 import logging
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
-from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from backend.api import commands, expenses, health, memory, research, screen, stats, voice
 from backend.auth import verify_bearer_token, verify_websocket_token
@@ -143,6 +145,53 @@ def create_app(config: AppConfig | None = None, state: AppState | None = None) -
             "wake_words": cfg.wake_words,
             "persona": cfg.persona,
         }
+
+    # Spotify OAuth geri dönüş ucu (tarayıcı yönlendirmesi için public)
+    @app.get("/api/spotify/callback", tags=["integrations"])
+    async def spotify_callback(
+        request: Request,
+        code: str | None = Query(default=None),
+        error: str | None = Query(default=None),
+        state: str | None = Query(default=None),
+    ):
+        accept = request.headers.get("accept", "").lower()
+        payload = {
+            "ok": bool(code and not error),
+            "code": code,
+            "error": error,
+            "state": state,
+            "message": (
+                "Spotify yetkilendirme kodu alındı. Bu kodu OAuth kurulumunda kullanabilirsiniz."
+                if code and not error
+                else f"Spotify yetkilendirmesi tamamlanamadı: {error or 'code parametresi eksik'}"
+            ),
+        }
+        if "application/json" in accept and "text/html" not in accept:
+            return JSONResponse(payload, status_code=200 if payload["ok"] else 400)
+
+        safe_code = html.escape(code or "")
+        safe_error = html.escape(error or "")
+        if code and not error:
+            body_html = f"""
+                <h1 style="color:#C8EB78;margin:0 0 12px;font-size:20px;">Spotify Bağlantısı Hazır</h1>
+                <p style="color:#9A929E;margin:0 0 16px;">Yetkilendirme kodu başarıyla alındı. Aşağıdaki kodu kopyalayıp Gece Lena Spotify kurulumunda kullanabilirsin.</p>
+                <pre id="sp-code" style="background:#1E1B21;border:1px solid #312B36;border-radius:10px;padding:12px;color:#FAF8F5;white-space:pre-wrap;word-break:break-all;font-size:13px;">{safe_code}</pre>
+                <button onclick="navigator.clipboard.writeText(document.getElementById('sp-code').textContent)" style="margin-top:14px;background:#F25C7A;color:#09080A;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;">Kodu Kopyala</button>
+            """
+        else:
+            body_html = f"""
+                <h1 style="color:#F25C7A;margin:0 0 12px;font-size:20px;">Spotify Yetkilendirme Hatası</h1>
+                <p style="color:#9A929E;margin:0;">{safe_error or "Yetkilendirme kodu (code) alınamadı. Lütfen tekrar deneyin."}</p>
+            """
+        page = f"""<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Gece Lena — Spotify OAuth</title></head>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#09080A;color:#FAF8F5;font-family:Segoe UI,system-ui,sans-serif;padding:24px;">
+  <div style="max-width:560px;width:100%;background:#131115;border:1px solid #312B36;border-radius:16px;padding:28px;">
+    <div style="font-size:12px;letter-spacing:0.12em;color:#4EC5D4;margin-bottom:8px;">GECE LENA · EXILE CYBER LABS</div>
+    {body_html}
+  </div>
+</body></html>"""
+        return HTMLResponse(page, status_code=200 if payload["ok"] else 400)
 
     # Public sağlık ucu (token gerektirmez)
     @app.get("/healthz", tags=["system"])
