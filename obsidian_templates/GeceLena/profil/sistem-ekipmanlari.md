@@ -3,7 +3,7 @@ title: Sistem ve Ekipman Envanteri
 subject: sistem_ekipmanlari
 updated: YYYY-MM-DD
 tags:
-  - fiyakali
+  - gece-lena
   - profil
   - donanim
 ---

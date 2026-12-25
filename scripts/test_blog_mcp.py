@@ -16,7 +16,7 @@ from integrations.exile_blog_mcp import ExileBlogClient  # noqa: E402
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Fiyakalı exile-blog MCP testi")
+    parser = argparse.ArgumentParser(description="Gece Lena exile-blog MCP testi")
     parser.add_argument("--repo", default=str(ROOT), help="Özet çıkarılacak Git deposu")
     parser.add_argument("--title", default=None, help="Opsiyonel yazı başlığı")
     args = parser.parse_args()

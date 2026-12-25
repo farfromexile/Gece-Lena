@@ -12,7 +12,7 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def _extract_expected_token(request: Request) -> str:
-    state = getattr(request.app.state, "fiyakali", None)
+    state = getattr(request.app.state, "gece_lena", None)
     if state is not None and getattr(state, "config", None) is not None:
         return state.config.api_token
     from backend.config_loader import get_config
@@ -48,7 +48,7 @@ async def verify_bearer_token(
 
 def verify_websocket_token(websocket: WebSocket) -> bool:
     """WebSocket bağlantısında ?token= veya Authorization Bearer başlığını doğrular."""
-    state = getattr(websocket.app.state, "fiyakali", None)
+    state = getattr(websocket.app.state, "gece_lena", None)
     if state is not None and getattr(state, "config", None) is not None:
         expected = state.config.api_token
     else:

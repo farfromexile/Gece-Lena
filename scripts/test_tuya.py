@@ -16,7 +16,7 @@ from integrations.tuya_light import TuyaLightClient  # noqa: E402
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Fiyakalı Tuya ışık testi")
+    parser = argparse.ArgumentParser(description="Gece Lena Tuya ışık testi")
     parser.add_argument("--power", choices=["on", "off"], default=None)
     parser.add_argument("--brightness", type=int, default=None)
     parser.add_argument("--color", type=str, default=None, help="r,g,b formatında (ör. 0,255,180)")

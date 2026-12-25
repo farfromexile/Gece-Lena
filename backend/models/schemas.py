@@ -1,4 +1,4 @@
-"""Fiyakalı API istek/yanıt Pydantic v2 şemaları."""
+"""Gece Lena API istek/yanıt Pydantic v2 şemaları."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ class BlogCommandRequest(BaseModel):
 
 
 class AdbCommandRequest(BaseModel):
-    action: Literal["list_devices", "launch_app", "send_text", "screencap"] = "list_devices"
+    action: Literal["list", "list_devices", "launch_app", "send_text", "screencap"] = "list_devices"
     package: str | None = None
     text: str | None = None
     serial: str | None = None

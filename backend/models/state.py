@@ -110,9 +110,9 @@ class AppState:
         self.config.receipts_dir.mkdir(parents=True, exist_ok=True)
 
         try:
-            from memory.db import FiyakaliDB  # type: ignore
+            from memory.db import GeceLenaDB  # type: ignore
 
-            self.db = FiyakaliDB(self.config.db_path)
+            self.db = GeceLenaDB(self.config.db_path)
             self.module_status["memory.db"] = "ready"
         except Exception as exc:
             logger.warning("memory.db yüklenemedi, yerel SQLite fallback aktif: %s", exc)
@@ -516,8 +516,8 @@ class AppState:
 
 def get_app_state(request: Request) -> AppState:
     """FastAPI dependency: uygulama AppState nesnesini döndürür."""
-    state = getattr(request.app.state, "fiyakali", None)
+    state = getattr(request.app.state, "gece_lena", None)
     if state is None:
         state = AppState()
-        request.app.state.fiyakali = state
+        request.app.state.gece_lena = state
     return state

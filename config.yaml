@@ -1,11 +1,19 @@
-# FİYAKALI — Merkezi Sistem Yapılandırması
+# GECE LENA — Merkezi Sistem Yapılandırması
 # Not: Gizli anahtarlar (API key, token, şifre) .env dosyasında tutulmalıdır.
 
 app:
-  name: "Fiyakalı"
-  version: "0.1.0"
+  name: "Gece Lena"
+  version: "0.3.0"
   env: "development" # development | production
   timezone: "Europe/Istanbul"
+  theme: "crimson-lab"
+
+persona:
+  name: "Gece Lena"
+  role: "daughter"
+  user_call: "baba"
+  tone: "sıcak, zeki, sadık, doğal Türkçe"
+  greeting: "Merhaba baba, hazırım."
 
 server:
   host: "0.0.0.0"
@@ -13,23 +21,27 @@ server:
   cors_origins:
     - "http://localhost:8765"
     - "http://127.0.0.1:8765"
-  # FIYAKALI_API_TOKEN env değişkeni önceliklidir.
+  # GECE_LENA_API_TOKEN env değişkeni önceliklidir.
   # Geliştirme ortamında boş bırakılırsa varsayılan güvenli dev token kullanılır.
   api_token: ""
   max_upload_mb: 15
 
 storage:
-  db_path: "data/fiyakali.db"
+  db_path: "memory/data/gece_lena.db"
   receipts_dir: "data/receipts"
 
 obsidian:
-  vault_path: "" # Örn: "C:/Users/kullanici/Documents/ObsidianVault/Fiyakali"
+  vault_path: "" # Örn: "C:/Users/kullanici/Documents/ObsidianVault/GeceLena"
   watch_enabled: false
   auto_sync_on_startup: true
 
 voice:
-  wake_word: "hey fiyakali"
-  wake_word_model: "voice/models/hey_fiyakali.onnx"
+  wake_words:
+    - "gece"
+    - "lena"
+    - "gece lena"
+  wake_word: "gece lena"
+  wake_word_model: "voice/models/gece_lena.onnx"
   stt_model: "small"
   stt_device: "cuda"
   tts_enabled: true

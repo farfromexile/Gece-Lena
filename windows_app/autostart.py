@@ -1,4 +1,4 @@
-"""Windows baslangicina (HKCU\\...\\Run) Fiyakali kaydi ekleme/kaldirma yardimcilari.
+"""Windows baslangicina (HKCU\\...\\Run) Gece Lena kaydi ekleme/kaldirma yardimcilari.
 
 Onemli: Bu modul import edildiginde kayit defterine (registry) ASLA yazmaz.
 Tum degisiklikler yalnizca ilgili fonksiyonlar acikca cagrildiginda yapilir.
@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 RUN_KEY_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
-DEFAULT_APP_NAME = "Fiyakali"
+DEFAULT_APP_NAME = "GeceLena"
 
 
 def _get_winreg():
@@ -55,7 +55,7 @@ def is_autostart_enabled(app_name: str = DEFAULT_APP_NAME) -> bool:
 
 
 def enable_autostart(command: str | None = None, app_name: str = DEFAULT_APP_NAME) -> dict[str, Any]:
-    """HKCU Run anahtarina Fiyakali baslangic kaydini ekler/gunceller."""
+    """HKCU Run anahtarina Gece Lena baslangic kaydini ekler/gunceller."""
     winreg = _get_winreg()
     if winreg is None:
         return {"ok": False, "enabled": False, "error": "Yalnizca Windows uzerinde desteklenir."}
@@ -81,7 +81,7 @@ def enable_autostart(command: str | None = None, app_name: str = DEFAULT_APP_NAM
 
 
 def disable_autostart(app_name: str = DEFAULT_APP_NAME) -> dict[str, Any]:
-    """HKCU Run anahtarindan Fiyakali baslangic kaydini kaldirir."""
+    """HKCU Run anahtarindan Gece Lena baslangic kaydini kaldirir."""
     winreg = _get_winreg()
     if winreg is None:
         return {"ok": False, "enabled": False, "error": "Yalnizca Windows uzerinde desteklenir."}

@@ -17,7 +17,7 @@ from voice.wakeword import WakeWordListener  # noqa: E402
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Fiyakalı ses donanımı testi")
+    parser = argparse.ArgumentParser(description="Gece Lena ses donanımı testi")
     parser.add_argument("--speak", default=None, help="İsteğe bağlı TTS test metni")
     args = parser.parse_args()
 

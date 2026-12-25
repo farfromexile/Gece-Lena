@@ -1,4 +1,4 @@
-"""Fiyakalı dış servis, akıllı ev ve 1. telefon entegrasyon katmanı."""
+"""Gece Lena dış servis, akıllı ev ve 1. telefon entegrasyon katmanı."""
 
 from .adb_phone import AdbPhoneBridge
 from .exile_blog_mcp import ExileBlogClient

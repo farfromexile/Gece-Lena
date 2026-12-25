@@ -1,7 +1,8 @@
-"""Fiyakali Windows sistem tepsisi uygulamasi (pystray + arka plan uvicorn)."""
+"""Gece Lena Windows sistem tepsisi uygulamasi (pystray + arka plan uvicorn + masaustu penceresi)."""
 
 from __future__ import annotations
 
+import argparse
 import ctypes
 import os
 import sys
@@ -18,9 +19,9 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
+from windows_app.desktop_launcher import open_desktop_window, wait_for_server
 from windows_app.icon_gen import DEFAULT_ICON_PATH, generate_icon
 from windows_control.screenshot import capture_screen
-from windows_control.system_stats import get_system_stats
 
 try:
     import pystray  # type: ignore[import-not-found]
@@ -31,6 +32,34 @@ try:
     import uvicorn  # type: ignore[import-not-found]
 except ImportError:
     uvicorn = None  # type: ignore[assignment]
+
+
+def _load_default_host_port() -> tuple[str, int]:
+    host = os.environ.get("GECE_LENA_HOST", "127.0.0.1")
+    port_env = os.environ.get("GECE_LENA_PORT")
+    if port_env:
+        try:
+            return host, int(port_env)
+        except ValueError:
+            pass
+
+    config_path = _PROJECT_ROOT / "config.yaml"
+    if config_path.is_file():
+        try:
+            import yaml  # type: ignore[import-not-found]
+
+            data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+            server_cfg = data.get("server") or {}
+            cfg_host = server_cfg.get("host")
+            cfg_port = server_cfg.get("port")
+            if isinstance(cfg_host, str) and cfg_host.strip():
+                host = cfg_host.strip()
+            if cfg_port is not None:
+                return host, int(cfg_port)
+        except Exception:
+            pass
+
+    return host, 8765
 
 
 class BackendServerRunner:
@@ -49,6 +78,11 @@ class BackendServerRunner:
         self._thread: threading.Thread | None = None
         self._lock = threading.Lock()
         self._last_error: str | None = None
+
+    @property
+    def base_url(self) -> str:
+        connect_host = "127.0.0.1" if self.host in ("0.0.0.0", "::", "") else self.host
+        return f"http://{connect_host}:{self.port}"
 
     @property
     def is_running(self) -> bool:
@@ -85,7 +119,7 @@ class BackendServerRunner:
 
             self._thread = threading.Thread(
                 target=_serve,
-                name="fiyakali-uvicorn",
+                name="gece-lena-uvicorn",
                 daemon=True,
             )
             self._thread.start()
@@ -115,8 +149,8 @@ def _load_tray_icon_image(icon_path: Path = DEFAULT_ICON_PATH) -> Image.Image:
     return Image.open(icon_path).convert("RGBA")
 
 
-class FiyakaliTrayApp:
-    """Sistem tepsisinde calisan ve FastAPI backend'i ayakta tutan ana uygulama."""
+class GeceLenaTrayApp:
+    """Sistem tepsisinde calisan, FastAPI backend'i ve masaustu penceresini yoneten uygulama."""
 
     def __init__(
         self,
@@ -124,9 +158,11 @@ class FiyakaliTrayApp:
         port: int = 8765,
         app_target: str = "backend.main:app",
         icon_path: Path = DEFAULT_ICON_PATH,
+        open_window_on_start: bool = True,
     ) -> None:
         self.server = BackendServerRunner(app_target=app_target, host=host, port=port)
         self.icon_path = icon_path
+        self.open_window_on_start = open_window_on_start
         self._icon: Any = None
 
     def _notify(self, title: str, message: str) -> None:
@@ -142,52 +178,54 @@ class FiyakaliTrayApp:
             except Exception:
                 pass
 
-    def _on_status(self, _icon: Any = None, _item: Any = None) -> None:
-        stats = get_system_stats()
-        srv_state = f"Calisiyor ({self.server.host}:{self.server.port})" if self.server.is_running else "Durdu"
-        if self.server.last_error:
-            srv_state = f"Hata: {self.server.last_error}"
+    def _open_panel_when_ready(self, wait_timeout: float = 10.0) -> None:
+        url = self.server.base_url
+        ready = wait_for_server(url, timeout=wait_timeout)
+        if not ready and self.server.last_error:
+            self._notify("Gece Lena Paneli", f"Sunucu hazir degil: {self.server.last_error}")
+            return
+        res = open_desktop_window(url=url)
+        if not res.get("ok"):
+            self._notify("Gece Lena Paneli", str(res.get("error") or "Pencere acilamadi."))
 
-        mem = stats.get("memory", {})
-        gpu = stats.get("gpu", {})
-        gpu_text = (
-            f"{gpu.get('name')} | {gpu.get('temperature_c')} C | {gpu.get('utilization_percent')}%"
-            if gpu.get("available")
-            else "Yok"
-        )
-        summary = (
-            f"Sunucu: {srv_state}\n"
-            f"RAM: %{mem.get('percent')}\n"
-            f"GPU: {gpu_text}\n"
-            f"Uptime: {stats.get('uptime_human')}"
-        )
-        self._notify("Fiyakalı Durum", summary)
+    def _on_open_panel(self, _icon: Any = None, _item: Any = None) -> None:
+        threading.Thread(
+            target=self._open_panel_when_ready,
+            args=(5.0,),
+            name="gece-lena-open-window",
+            daemon=True,
+        ).start()
 
-    def _on_screenshot_test(self, _icon: Any = None, _item: Any = None) -> None:
+    def _on_screenshot(self, _icon: Any = None, _item: Any = None) -> None:
         try:
-            data, mime = capture_screen(format="jpeg", quality=80, max_width=1280)
-            out_path = Path(tempfile.gettempdir()) / "fiyakali_screenshot_test.jpg"
+            data, mime = capture_screen(format="jpeg", quality=80, max_width=1920)
+            out_path = Path(tempfile.gettempdir()) / "gece_lena_screenshot_test.jpg"
             out_path.write_bytes(data)
             size_kb = round(len(data) / 1024, 1)
             self._notify(
-                "Ekran Görüntüsü Testi",
+                "Anlık SS Alındı",
                 f"Basarili ({mime}, {size_kb} KB)\nKayit: {out_path}",
             )
         except Exception as exc:
-            self._notify("Ekran Görüntüsü Testi", f"Hata: {exc}")
+            self._notify("Anlık SS Al", f"Hata: {exc}")
 
     def _on_restart_server(self, _icon: Any = None, _item: Any = None) -> None:
         def _do_restart() -> None:
             ok = self.server.restart()
-            if ok:
+            if ok and wait_for_server(self.server.base_url, timeout=10.0):
                 self._notify(
-                    "Fiyakalı Sunucu",
-                    f"Yeniden baslatildi: http://{self.server.host}:{self.server.port}",
+                    "Gece Lena Sunucu",
+                    f"Yeniden baslatildi: {self.server.base_url}",
+                )
+            elif ok:
+                self._notify(
+                    "Gece Lena Sunucu",
+                    f"Sunucu baslatildi ancak /healthz yanit vermedi: {self.server.base_url}",
                 )
             else:
-                self._notify("Fiyakalı Sunucu", f"Baslatilamadi: {self.server.last_error}")
+                self._notify("Gece Lena Sunucu", f"Baslatilamadi: {self.server.last_error}")
 
-        threading.Thread(target=_do_restart, name="fiyakali-restart", daemon=True).start()
+        threading.Thread(target=_do_restart, name="gece-lena-restart", daemon=True).start()
 
     def _on_exit(self, _icon: Any = None, _item: Any = None) -> None:
         self.server.stop()
@@ -196,8 +234,8 @@ class FiyakaliTrayApp:
 
     def _build_menu(self) -> Any:
         return pystray.Menu(
-            pystray.MenuItem("Durum", self._on_status),
-            pystray.MenuItem("Ekran Görüntüsü Testi", self._on_screenshot_test),
+            pystray.MenuItem("Gece Lena Panelini Aç", self._on_open_panel, default=True),
+            pystray.MenuItem("Anlık SS Al", self._on_screenshot),
             pystray.MenuItem("Sunucuyu Yeniden Başlat", self._on_restart_server),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Çıkış", self._on_exit),
@@ -208,11 +246,19 @@ class FiyakaliTrayApp:
             raise RuntimeError("Sistem tepsisi icin 'pystray' paketi yuklu olmalidir.")
 
         self.server.start()
+        if self.open_window_on_start:
+            threading.Thread(
+                target=self._open_panel_when_ready,
+                args=(10.0,),
+                name="gece-lena-initial-window",
+                daemon=True,
+            ).start()
+
         icon_image = _load_tray_icon_image(self.icon_path)
         self._icon = pystray.Icon(
-            name="Fiyakali",
+            name="GeceLena",
             icon=icon_image,
-            title="Fiyakalı Asistan",
+            title="Gece Lena Asistan",
             menu=self._build_menu(),
         )
         try:
@@ -221,15 +267,26 @@ class FiyakaliTrayApp:
             self.server.stop()
 
 
-def main() -> None:
-    host = os.environ.get("FIYAKALI_HOST", "127.0.0.1")
-    port_raw = os.environ.get("FIYAKALI_PORT", "8765")
-    try:
-        port = int(port_raw)
-    except ValueError:
-        port = 8765
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    default_host, default_port = _load_default_host_port()
+    parser = argparse.ArgumentParser(description="Gece Lena Windows sistem tepsisi ve masaüstü başlatıcı")
+    parser.add_argument("--host", default=default_host, help="Backend dinleme adresi")
+    parser.add_argument("--port", type=int, default=default_port, help="Backend port numarasi")
+    parser.add_argument(
+        "--no-window",
+        action="store_true",
+        help="Acilista masaustu penceresini acmadan yalnizca sistem tepsisinde baslat",
+    )
+    return parser.parse_args(argv)
 
-    tray = FiyakaliTrayApp(host=host, port=port)
+
+def main(argv: list[str] | None = None) -> None:
+    args = _parse_args(argv)
+    tray = GeceLenaTrayApp(
+        host=args.host,
+        port=args.port,
+        open_window_on_start=not args.no_window,
+    )
     tray.run()
 
 

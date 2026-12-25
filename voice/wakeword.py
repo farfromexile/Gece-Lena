@@ -1,4 +1,4 @@
-"""openWakeWord ("Hey Fiyakalı") dinleyici iskeleti ve model yolu kontrolü."""
+"""openWakeWord ("Gece", "Lena", "Gece Lena") dinleyici iskeleti ve model yolu kontrolü."""
 
 from __future__ import annotations
 
@@ -13,21 +13,26 @@ except ImportError:  # pragma: no cover - opsiyonel bağımlılık
     openwakeword = None
     OWWModel = None
 
-DEFAULT_MODEL_PATH = Path(__file__).resolve().parent / "models" / "hey_fiyakali.onnx"
+DEFAULT_MODEL_PATH = Path(__file__).resolve().parent / "models" / "gece_lena.onnx"
+DEFAULT_WAKE_WORDS = ("gece", "lena", "gece lena")
 
 
 class WakeWordListener:
-    """'Hey Fiyakalı' wake-word algılama servisi iskeleti."""
+    """'Gece', 'Lena' ve 'Gece Lena' wake-word algılama servisi iskeleti."""
 
     def __init__(
         self,
         model_path: str | Path | None = None,
         threshold: float = 0.5,
-        phrase: str = "Hey Fiyakalı",
+        phrase: str = "Gece Lena",
+        wake_words: list[str] | tuple[str, ...] | None = None,
     ) -> None:
         self.model_path = Path(model_path) if model_path else DEFAULT_MODEL_PATH
         self.threshold = max(0.1, min(0.99, float(threshold)))
         self.phrase = phrase
+        self.wake_words = [
+            w.strip().lower() for w in (wake_words or DEFAULT_WAKE_WORDS) if str(w).strip()
+        ]
         self._running = False
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
@@ -42,6 +47,7 @@ class WakeWordListener:
         return {
             "ok": True,
             "phrase": self.phrase,
+            "wake_words": self.wake_words,
             "running": self._running,
             "threshold": self.threshold,
             "openwakeword_installed": openwakeword is not None,
@@ -50,7 +56,7 @@ class WakeWordListener:
             "message": (
                 "Wake-word dinleyici hazır."
                 if (openwakeword is not None and self.model_exists())
-                else "Wake-word için openWakeWord paketi ve 'hey_fiyakali.onnx' modeli gerekiyor."
+                else "Wake-word için openWakeWord paketi ve 'gece_lena.onnx' modeli gerekiyor."
             ),
         }
 
@@ -75,7 +81,7 @@ class WakeWordListener:
                 "model_path": str(self.model_path),
                 "message": (
                     f"Wake-word modeli bulunamadı: {self.model_path}. "
-                    "Özel 'hey_fiyakali.onnx' modelini bu yola yerleştirin."
+                    "Özel 'gece_lena.onnx' modelini bu yola yerleştirin."
                 ),
             }
 
@@ -98,7 +104,7 @@ class WakeWordListener:
                 _ = callback
             self._running = False
 
-        self._thread = threading.Thread(target=_loop, daemon=True, name="fiyakali-wakeword")
+        self._thread = threading.Thread(target=_loop, daemon=True, name="gece-lena-wakeword")
         self._thread.start()
         return {
             "ok": True,

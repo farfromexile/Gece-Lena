@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .db import FiyakaliDB, utc_now_iso
+from .db import GeceLenaDB, utc_now_iso
 
 _IGNORED_DIRS = {".obsidian", ".trash", ".git", "__pycache__", "node_modules"}
 _TOKEN_RE = re.compile(r"[\wçğıöşüÇĞİÖŞÜ]+", re.UNICODE)
@@ -69,7 +69,7 @@ def _recency_score(modified_iso: str) -> float:
 class ObsidianSync:
     """Obsidian Markdown dosyalarını SQLite notes_index + notes_fts ile senkronize eder."""
 
-    def __init__(self, db: FiyakaliDB, vault_path: str | Path | None = None) -> None:
+    def __init__(self, db: GeceLenaDB, vault_path: str | Path | None = None) -> None:
         self.db = db
         self.vault_path: Path | None = Path(vault_path).resolve() if vault_path else None
         self._observer: Any = None

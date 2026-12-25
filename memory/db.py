@@ -16,10 +16,10 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-class FiyakaliDB:
-    """Fiyakalı için thread-safe SQLite (WAL) ve FTS5 veritabanı katmanı."""
+class GeceLenaDB:
+    """Gece Lena için thread-safe SQLite (WAL) ve FTS5 veritabanı katmanı."""
 
-    def __init__(self, db_path: str | Path = "data/fiyakali.db") -> None:
+    def __init__(self, db_path: str | Path = "memory/data/gece_lena.db") -> None:
         self._is_memory = str(db_path) == ":memory:"
         self.db_path = Path(":memory:") if self._is_memory else Path(db_path)
         self._lock = threading.RLock()
@@ -159,7 +159,7 @@ class FiyakaliDB:
         with self._lock:
             self._conn.close()
 
-    def __enter__(self) -> "FiyakaliDB":
+    def __enter__(self) -> "GeceLenaDB":
         return self
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:

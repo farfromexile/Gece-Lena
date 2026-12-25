@@ -3,7 +3,7 @@ title: Kişisel Tercihler
 subject: tercihler
 updated: YYYY-MM-DD
 tags:
-  - fiyakali
+  - gece-lena
   - profil
   - tercihler
 ---
@@ -11,7 +11,7 @@ tags:
 # Kişisel Tercihler
 
 > [!NOTE]
-> Bu dosya Fiyakalı tarafından zaman damgalı **Aktif Gerçekler** tablosuyla eşzamanlı tutulur.
+> Bu dosya **Gece Lena** tarafından zaman damgalı **Aktif Gerçekler** tablosuyla eşzamanlı tutulur.
 > Bir tercih değiştiğinde (ör. *"Artık X değil Y"*), eski karar `superseded` olarak arşivlenir ve bu not güncellenir.
 
 ## İçecek ve Kahve
@@ -31,7 +31,8 @@ tags:
 - **Tercih Edilen Türler:** [doldurulacak]
 
 ## Asistan İletişim Tarzı
-- **Dil:** Türkçe
+- **Asistan:** Gece Lena (`Gece`, `Lena`, `Gece Lena`)
+- **Dil:** Türkçe (sıcak, samimi, zeki)
 - **Yanıt Uzunluğu:** Kısa, net, doğrudan
 - **Sesli Yanıt (TTS):** [açık / kapalı]
 

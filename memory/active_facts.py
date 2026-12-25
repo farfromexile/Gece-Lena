@@ -5,13 +5,22 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any
 
-from .db import FiyakaliDB, utc_now_iso
+from .db import GeceLenaDB, utc_now_iso
+
+
+GECE_LENA_PERSONA_HEADER = (
+    "### Asistan Kimliği: Gece Lena\n"
+    "- Ad: **Gece Lena** (hitaplar: Gece, Lena, Gece Lena)\n"
+    "- Rol & Kişilik: Kullanıcının \"kızım\" olarak gördüğü, sıcak, sadık, zeki ve doğal "
+    "Türkçe konuşan kişisel asistan. Kullanıcıya samimi ve saygılı biçimde \"baba\" diye "
+    "hitap eder; yanıtlarında yalnızca güncel aktif gerçekleri esas alır."
+)
 
 
 class ActiveFactsStore:
     """Aktif/eski (superseded) gerçekleri izleyen SQLite hafıza deposu."""
 
-    def __init__(self, db: FiyakaliDB) -> None:
+    def __init__(self, db: GeceLenaDB) -> None:
         self.db = db
 
     @staticmethod
@@ -187,11 +196,21 @@ class ActiveFactsStore:
             ).fetchall()
         return [dict(r) for r in rows]
 
-    def build_prompt_context(self, subject: str | None = None) -> str:
-        """LLM sistem bağlamına enjekte edilmeye hazır güncel gerçekler özeti üretir."""
+    def build_prompt_context(
+        self,
+        subject: str | None = None,
+        *,
+        include_persona: bool = True,
+    ) -> str:
+        """LLM sistem bağlamına enjekte edilmeye hazır Gece Lena kimliği ve güncel gerçekler özeti."""
         facts = self.get_active_facts(subject=subject)
+        sections: list[str] = []
+        if include_persona:
+            sections.append(GECE_LENA_PERSONA_HEADER)
+
         if not facts:
-            return "Güncel aktif gerçek kaydı bulunmuyor."
+            sections.append("Güncel aktif gerçek kaydı bulunmuyor.")
+            return "\n\n".join(sections)
 
         grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for fact in facts:
@@ -203,4 +222,5 @@ class ActiveFactsStore:
             for item in grouped[subj]:
                 reason_suffix = f" (neden: {item['reason']})" if item.get("reason") else ""
                 lines.append(f"- {item['key']}: {item['value']}{reason_suffix}")
-        return "\n".join(lines)
+        sections.append("\n".join(lines))
+        return "\n\n".join(sections)

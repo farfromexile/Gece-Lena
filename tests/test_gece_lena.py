@@ -1,4 +1,4 @@
-"""Fiyakalı uçtan uca ve birim doğrulama testleri."""
+"""Gece Lena uçtan uca, masaüstü UI ve birim doğrulama testleri."""
 
 from __future__ import annotations
 
@@ -15,28 +15,37 @@ from backend.config_loader import AppConfig
 from backend.main import create_app
 from backend.models.state import AppState
 from memory.active_facts import ActiveFactsStore
-from memory.db import FiyakaliDB
+from memory.db import GeceLenaDB
 from memory.expense_tracker import ExpenseTracker
 from memory.obsidian_sync import ObsidianSync
+from voice.wakeword import DEFAULT_WAKE_WORDS
 from windows_control.launcher import SUPPORTED_APPS, launch_app
 from windows_control.screenshot import capture_screen
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TEST_TOKEN = "test-fiyakali-secret-token"
+TEST_TOKEN = "test-gece-lena-secret-token"
 
 
 @pytest.fixture()
 def isolated_env(tmp_path: Path):
     """Üretim verilerine dokunmayan izole AppConfig + AppState + TestClient üretir."""
-    db_path = tmp_path / "test_fiyakali.db"
+    db_path = tmp_path / "test_gece_lena.db"
     receipts_dir = tmp_path / "receipts"
     vault_dir = tmp_path / "obsidian_vault"
     vault_dir.mkdir(parents=True, exist_ok=True)
 
     cfg = AppConfig(
-        app_name="Fiyakalı-Test",
-        version="0.1.0",
+        app_name="Gece Lena",
+        version="0.3.0",
         env="development",
+        theme="crimson-lab",
+        wake_words=["gece", "lena", "gece lena"],
+        persona={
+            "name": "Gece Lena",
+            "role": "daughter",
+            "user_call": "baba",
+            "tone": "sıcak, zeki, sadık, doğal Türkçe",
+        },
         api_token=TEST_TOKEN,
         using_default_token=False,
         project_root=PROJECT_ROOT,
@@ -63,26 +72,24 @@ def auth_headers() -> dict[str, str]:
 def test_healthz_and_auth_protection(isolated_env) -> None:
     client, _state, _cfg, _vault = isolated_env
 
-    # Public /healthz 200 OK
     resp = client.get("/healthz")
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "ok"
+    assert body["app"] == "Gece Lena"
 
-    # Token olmadan /api/stats 401
     unauth = client.get("/api/stats")
     assert unauth.status_code == 401
 
-    # Hatalı token ile /api/stats 401
     bad_auth = client.get("/api/stats", headers={"Authorization": "Bearer wrong-token"})
     assert bad_auth.status_code == 401
 
 
 # ---------------------------------------------------------------------------
-# b) Aktif Gerçekler DB (set_fact -> apply_opinion_change)
+# b) Aktif Gerçekler DB + Gece Lena kişilik bağlamı
 # ---------------------------------------------------------------------------
 def test_active_facts_opinion_change(tmp_path: Path) -> None:
-    db = FiyakaliDB(tmp_path / "facts.db")
+    db = GeceLenaDB(tmp_path / "facts.db")
     store = ActiveFactsStore(db)
 
     initial = store.set_fact(
@@ -124,34 +131,34 @@ def test_active_facts_opinion_change(tmp_path: Path) -> None:
     assert history[1]["value"] == "zümrüt yeşili"
 
     prompt_ctx = store.build_prompt_context(subject="oda")
+    assert "Gece Lena" in prompt_ctx
     assert "zümrüt yeşili" in prompt_ctx
     assert "lacivert" not in prompt_ctx
+    db.close()
 
 
 # ---------------------------------------------------------------------------
 # c) ObsidianSync: geçici klasörde .md yazma, sync_once ve FTS5 arama
 # ---------------------------------------------------------------------------
 def test_obsidian_sync_and_fts5_search(tmp_path: Path) -> None:
-    db = FiyakaliDB(tmp_path / "obsidian.db")
+    db = GeceLenaDB(tmp_path / "obsidian.db")
     assert db.fts_enabled is True
 
     vault = tmp_path / "vault"
     vault.mkdir()
     sync = ObsidianSync(db, vault)
 
-    # Path traversal koruması
     with pytest.raises(ValueError):
         sync.write_note("../kacak.md", "izinsiz")
 
-    # Geçici .md dosyaları yaz (biri index_immediately=False ile sync_once testi için)
     sync.write_note(
         "profil/tercihler.md",
         "# Kullanıcı Tercihleri\nSabahları filtre kahve ve sade çalışma masası severim.\n",
         index_immediately=False,
     )
     sync.write_note(
-        "projeler/fiyakali.md",
-        "# Fiyakalı Asistan\nRTX 3060 üzerinde lokal ses ve SQLite FTS5 hafıza kullanır.\n",
+        "projeler/gece-lena.md",
+        "# Gece Lena Asistan\nRTX 3060 üzerinde lokal ses ve SQLite FTS5 hafıza kullanır.\n",
         index_immediately=False,
     )
 
@@ -161,24 +168,22 @@ def test_obsidian_sync_and_fts5_search(tmp_path: Path) -> None:
     assert stats["indexed"] == 2
     assert stats["fts_enabled"] is True
 
-    # İkinci sync değişmeyen dosyaları atlamalı
     stats2 = sync.sync_once()
     assert stats2["ok"] is True
     assert stats2["skipped"] == 2
 
-    # FTS5 araması
     results = sync.search_notes("filtre kahve", limit=5)
     assert len(results) >= 1
     assert results[0]["path"] == "profil/tercihler.md"
 
     results_fts = sync.search_notes("FTS5", limit=5)
     assert len(results_fts) >= 1
-    assert results_fts[0]["path"] == "projeler/fiyakali.md"
+    assert results_fts[0]["path"] == "projeler/gece-lena.md"
 
-    # notes_fts tablosunun doğrudan dolu olduğunu doğrula
     with db.connection() as conn:
         fts_count = conn.execute("SELECT COUNT(*) FROM notes_fts").fetchone()[0]
     assert fts_count == 2
+    db.close()
 
 
 # ---------------------------------------------------------------------------
@@ -186,7 +191,7 @@ def test_obsidian_sync_and_fts5_search(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 def test_expense_tracker_sql_totals_and_categories(tmp_path: Path) -> None:
     db_path = tmp_path / "expenses.db"
-    db = FiyakaliDB(db_path)
+    db = GeceLenaDB(db_path)
     tracker = ExpenseTracker(db)
 
     tracker.add_expense(
@@ -221,7 +226,6 @@ def test_expense_tracker_sql_totals_and_categories(tmp_path: Path) -> None:
     assert summary["by_category"]["yeme-icme"] == pytest.approx(500.00)
     assert summary["by_category"]["ulasim"] == pytest.approx(250.00)
 
-    # Doğrudan SQL ile bağımsız doğrulama
     with sqlite3.connect(db_path) as conn:
         sql_cnt, sql_sum = conn.execute(
             "SELECT COUNT(*), SUM(amount) FROM expenses"
@@ -233,6 +237,7 @@ def test_expense_tracker_sql_totals_and_categories(tmp_path: Path) -> None:
     assert "750.00 TRY" in md
     assert "yeme-icme" in md
     assert "ulasim" in md
+    db.close()
 
 
 # ---------------------------------------------------------------------------
@@ -282,7 +287,6 @@ def test_capture_screen_size_and_mime() -> None:
 def test_api_e2e_endpoints(isolated_env, auth_headers: dict[str, str]) -> None:
     client, _state, _cfg, _vault = isolated_env
 
-    # /api/stats
     stats_resp = client.get("/api/stats", headers=auth_headers)
     assert stats_resp.status_code == 200
     stats_body = stats_resp.json()
@@ -290,11 +294,10 @@ def test_api_e2e_endpoints(isolated_env, auth_headers: dict[str, str]) -> None:
     assert "system" in stats_body
     assert "active_tasks" in stats_body
 
-    # /api/commands/launch (dry_run=True)
     launch_resp = client.post(
         "/api/commands/launch",
         headers=auth_headers,
-        json={"app_name": "youtube", "query": "fiyakali", "dry_run": True},
+        json={"app_name": "youtube", "query": "gece lena", "dry_run": True},
     )
     assert launch_resp.status_code == 200
     launch_body = launch_resp.json()
@@ -302,7 +305,6 @@ def test_api_e2e_endpoints(isolated_env, auth_headers: dict[str, str]) -> None:
     assert launch_body["launched"] is False
     assert launch_body["dry_run"] is True
 
-    # /api/health/heart-rate & latest
     hr_post = client.post(
         "/api/health/heart-rate",
         headers=auth_headers,
@@ -316,7 +318,6 @@ def test_api_e2e_endpoints(isolated_env, auth_headers: dict[str, str]) -> None:
     assert hr_latest.status_code == 200
     assert hr_latest.json()["latest"]["bpm"] == 74
 
-    # /api/expenses (metin + JSON + summary)
     exp_text = client.post(
         "/api/expenses",
         headers=auth_headers,
@@ -334,12 +335,27 @@ def test_api_e2e_endpoints(isolated_env, auth_headers: dict[str, str]) -> None:
     assert exp_json.status_code == 200
     assert exp_json.json()["ok"] is True
 
+    exp_list = client.get("/api/expenses?limit=10", headers=auth_headers)
+    assert exp_list.status_code == 200
+    exp_list_body = exp_list.json()
+    assert exp_list_body["ok"] is True
+    assert isinstance(exp_list_body["expenses"], list)
+    assert len(exp_list_body["expenses"]) == 2
+
     exp_summary = client.get("/api/expenses/summary?period=all", headers=auth_headers)
     assert exp_summary.status_code == 200
     assert exp_summary.json()["summary"]["count"] == 2
     assert exp_summary.json()["summary"]["total_amount"] == pytest.approx(200.0)
 
-    # /api/memory/facts -> /api/memory/opinion-change -> /api/memory/facts
+    adb_list = client.post(
+        "/api/commands/adb",
+        headers=auth_headers,
+        json={"action": "list"},
+    )
+    assert adb_list.status_code == 200
+    assert adb_list.json()["ok"] is True
+    assert isinstance(adb_list.json()["devices"], list)
+
     fact_resp = client.post(
         "/api/memory/facts",
         headers=auth_headers,
@@ -371,7 +387,6 @@ def test_api_e2e_endpoints(isolated_env, auth_headers: dict[str, str]) -> None:
     assert len(facts_list) == 1
     assert facts_list[0]["value"] == "koyu"
 
-    # /api/screen/capture (base64)
     scr_resp = client.get(
         "/api/screen/capture?format=jpeg&quality=70&max_width=1024",
         headers=auth_headers,
@@ -384,7 +399,6 @@ def test_api_e2e_endpoints(isolated_env, auth_headers: dict[str, str]) -> None:
     assert len(decoded) == scr_body["size_bytes"]
     assert len(decoded) > 500
 
-    # /api/screen/capture (raw)
     scr_raw = client.get(
         "/api/screen/capture?format=jpeg&quality=70&max_width=800&raw=true",
         headers=auth_headers,
@@ -395,15 +409,77 @@ def test_api_e2e_endpoints(isolated_env, auth_headers: dict[str, str]) -> None:
 
 
 # ---------------------------------------------------------------------------
-# g) windows_app/assets/fiyakali_icon.ico mevcut ve geçerli mi?
+# g) Gece Lena masaüstü UI, DESIGN.md, varlıklar ve bootstrap testleri
 # ---------------------------------------------------------------------------
-def test_fiyakali_icon_valid() -> None:
-    ico_path = PROJECT_ROOT / "windows_app" / "assets" / "fiyakali_icon.ico"
+def test_desktop_ui_and_assets(isolated_env) -> None:
+    client, _state, _cfg, _vault = isolated_env
+
+    # GET / HTML ve marka doğrulaması
+    home = client.get("/")
+    assert home.status_code == 200
+    html = home.text
+    assert "GECE LENA" in html.upper()
+    assert "ecl-logo.png" in html
+    assert "gece-lena-emblem.jpg" in html
+    assert "fiyakal" not in html.lower()
+
+    # Statik varlıklar 200 OK
+    for asset_path in (
+        "/ui/styles.css",
+        "/ui/app.js",
+        "/ui/assets/ecl-logo.png",
+        "/ui/assets/gece-lena-emblem.jpg",
+    ):
+        res = client.get(asset_path)
+        assert res.status_code == 200, f"Eksik UI varlığı: {asset_path}"
+        assert len(res.content) > 100
+
+    # Loopback ui-bootstrap 200 OK + token + Gece Lena meta
+    boot = client.get("/api/config/ui-bootstrap")
+    assert boot.status_code == 200
+    boot_body = boot.json()
+    assert boot_body["token"] == TEST_TOKEN
+    assert boot_body["app_name"] == "Gece Lena"
+    assert boot_body["theme"] == "crimson-lab"
+    assert "gece" in boot_body["wake_words"]
+    assert "lena" in boot_body["wake_words"]
+    assert boot_body["persona"]["user_call"] == "baba"
+
+    # Dış IP (X-Forwarded-For) 403 Forbidden
+    remote_boot = client.get(
+        "/api/config/ui-bootstrap",
+        headers={"X-Forwarded-For": "100.64.0.9"},
+    )
+    assert remote_boot.status_code == 403
+
+    # DESIGN.md ve Crimson Lab tokenları
+    design_md = PROJECT_ROOT / "DESIGN.md"
+    assert design_md.is_file()
+    design_text = design_md.read_text(encoding="utf-8")
+    for token in ("#09080A", "#F25C7A", "#C8EB78", "Gece Lena"):
+        assert token in design_text, f"DESIGN.md içinde eksik token: {token}"
+
+
+def test_gece_lena_icon_and_rename_artifacts() -> None:
+    ico_path = PROJECT_ROOT / "windows_app" / "assets" / "gece_lena_icon.ico"
     assert ico_path.is_file(), f"İkon dosyası eksik: {ico_path}"
     assert ico_path.stat().st_size > 1000
-
     with Image.open(ico_path) as img:
         assert img.format == "ICO"
         assert img.width >= 16 and img.height >= 16
-        sizes = img.info.get("sizes", set())
-        assert len(sizes) >= 1
+        assert len(img.info.get("sizes", set())) >= 1
+
+    # Eski ikon ve eski launcher/şablonlar kaldırılmış olmalı
+    assert not (PROJECT_ROOT / "windows_app" / "assets" / "fiyakali_icon.ico").exists()
+    assert not (PROJECT_ROOT / "start_fiyakali.bat").exists()
+    assert not (PROJECT_ROOT / "docs" / "FIYAKALI_PROJE.md").exists()
+    assert not (PROJECT_ROOT / "obsidian_templates" / "Fiyakali").exists()
+
+    # Yeni dosyalar ve wake-word'ler mevcut olmalı
+    assert (PROJECT_ROOT / "start_gece_lena.bat").is_file()
+    assert (PROJECT_ROOT / "docs" / "GECE_LENA_PROJE.md").is_file()
+    assert (PROJECT_ROOT / "obsidian_templates" / "GeceLena" / "profil" / "gece-lena-kisilik.md").is_file()
+    lowered_ww = [w.lower() for w in DEFAULT_WAKE_WORDS]
+    assert "gece" in lowered_ww
+    assert "lena" in lowered_ww
+    assert "gece lena" in lowered_ww

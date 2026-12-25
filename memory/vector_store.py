@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from .contradiction import tr_lower
-from .db import FiyakaliDB
+from .db import GeceLenaDB
 from .obsidian_sync import ObsidianSync
 
 _TOKEN_RE = re.compile(r"[\wçğıöşüÇĞİÖŞÜ]+", re.UNICODE)
@@ -92,7 +92,7 @@ def _recency_score(modified_iso: str) -> float:
 class HybridVectorStore:
     """Ağır ML modeli gerektirmeyen FTS5 + lokal TF-IDF hibrit arama motoru."""
 
-    def __init__(self, db: FiyakaliDB) -> None:
+    def __init__(self, db: GeceLenaDB) -> None:
         self.db = db
         self._fts = ObsidianSync(db, vault_path=None)
         self._signature: tuple[int, str] | None = None

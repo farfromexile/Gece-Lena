@@ -1,4 +1,4 @@
-"""Fiyakalı yapılandırma yükleyici (config.yaml + .env + ortam değişkenleri)."""
+"""Gece Lena yapılandırma yükleyici (config.yaml + .env + ortam değişkenleri)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,15 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_DEV_TOKEN = "fiyakali-dev-token"
+DEFAULT_DEV_TOKEN = "gece-lena-dev-token"
+DEFAULT_WAKE_WORDS = ["gece", "lena", "gece lena"]
+DEFAULT_PERSONA = {
+    "name": "Gece Lena",
+    "role": "daughter",
+    "user_call": "baba",
+    "tone": "sıcak, zeki, sadık, doğal Türkçe",
+    "greeting": "Merhaba baba, hazırım.",
+}
 
 
 def _load_dotenv_file(env_path: Path) -> None:
@@ -78,10 +86,14 @@ def _parse_bool(value: Any, default: bool = False) -> bool:
 class AppConfig:
     """Merkezi uygulama yapılandırması."""
 
-    app_name: str = "Fiyakalı"
-    version: str = "0.1.0"
+    app_name: str = "Gece Lena"
+    version: str = "0.3.0"
     env: str = "development"
     timezone: str = "Europe/Istanbul"
+    theme: str = "crimson-lab"
+
+    wake_words: list[str] = field(default_factory=lambda: list(DEFAULT_WAKE_WORDS))
+    persona: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_PERSONA))
 
     host: str = "0.0.0.0"
     port: int = 8765
@@ -93,7 +105,7 @@ class AppConfig:
     max_upload_mb: int = 15
 
     project_root: Path = PROJECT_ROOT
-    db_path: Path = field(default_factory=lambda: PROJECT_ROOT / "data" / "fiyakali.db")
+    db_path: Path = field(default_factory=lambda: PROJECT_ROOT / "memory" / "data" / "gece_lena.db")
     receipts_dir: Path = field(default_factory=lambda: PROJECT_ROOT / "data" / "receipts")
 
     obsidian_vault_path: Path | None = None
@@ -142,6 +154,8 @@ def load_config(
     )
 
     app_sec = yaml_cfg.get("app") or {}
+    persona_sec = yaml_cfg.get("persona") or {}
+    voice_sec = yaml_cfg.get("voice") or {}
     srv_sec = yaml_cfg.get("server") or {}
     stg_sec = yaml_cfg.get("storage") or {}
     obs_sec = yaml_cfg.get("obsidian") or {}
@@ -156,28 +170,30 @@ def load_config(
     gm_sec = int_sec.get("gemini") or {}
     adb_sec = int_sec.get("adb") or {}
 
-    env_name = os.getenv("FIYAKALI_ENV", str(app_sec.get("env", "development"))).strip().lower()
-    raw_token = os.getenv("FIYAKALI_API_TOKEN") or str(srv_sec.get("api_token") or "")
+    env_name = os.getenv("GECE_LENA_ENV", str(app_sec.get("env", "development"))).strip().lower()
+    raw_token = os.getenv("GECE_LENA_API_TOKEN") or str(srv_sec.get("api_token") or "")
     raw_token = raw_token.strip()
 
     using_default_token = False
     if not raw_token:
         if env_name == "production":
             raise RuntimeError(
-                "FIYAKALI_API_TOKEN üretim (production) ortamında zorunludur."
+                "GECE_LENA_API_TOKEN üretim (production) ortamında zorunludur."
             )
         raw_token = DEFAULT_DEV_TOKEN
         using_default_token = True
         logger.warning(
-            "FIYAKALI_API_TOKEN tanımlı değil; geliştirme amaçlı varsayılan dev token aktif."
+            "GECE_LENA_API_TOKEN tanımlı değil; geliştirme amaçlı varsayılan dev token aktif."
         )
 
-    raw_db = os.getenv("FIYAKALI_DB_PATH") or str(stg_sec.get("db_path", "data/fiyakali.db"))
+    raw_db = os.getenv("GECE_LENA_DB_PATH") or str(
+        stg_sec.get("db_path", "memory/data/gece_lena.db")
+    )
     raw_receipts = str(stg_sec.get("receipts_dir", "data/receipts"))
 
     raw_vault = (
-        os.getenv("FIYAKALI_OBSIDIAN_VAULT")
-        if os.getenv("FIYAKALI_OBSIDIAN_VAULT") is not None
+        os.getenv("GECE_LENA_OBSIDIAN_VAULT")
+        if os.getenv("GECE_LENA_OBSIDIAN_VAULT") is not None
         else str(obs_sec.get("vault_path", ""))
     ).strip()
     vault_path = _resolve_path(raw_vault) if raw_vault else None
@@ -188,6 +204,18 @@ def load_config(
     ]
     if isinstance(cors_origins, str):
         cors_origins = [o.strip() for o in cors_origins.split(",") if o.strip()]
+
+    raw_wake_words = voice_sec.get("wake_words")
+    if isinstance(raw_wake_words, list) and raw_wake_words:
+        wake_words = [str(w).strip() for w in raw_wake_words if str(w).strip()]
+    else:
+        wake_words = list(DEFAULT_WAKE_WORDS)
+
+    persona = dict(DEFAULT_PERSONA)
+    if isinstance(persona_sec, dict):
+        for k, v in persona_sec.items():
+            if v is not None and str(v).strip():
+                persona[str(k)] = str(v).strip()
 
     tuya_ver_raw = os.getenv("TUYA_PROTOCOL_VERSION") or ty_sec.get("version", 3.3)
     try:
@@ -202,12 +230,15 @@ def load_config(
     max_width = int(raw_max_w) if raw_max_w is not None else None
 
     return AppConfig(
-        app_name=str(app_sec.get("name", "Fiyakalı")),
-        version=str(app_sec.get("version", "0.1.0")),
+        app_name=str(app_sec.get("name", "Gece Lena")),
+        version=str(app_sec.get("version", "0.3.0")),
         env=env_name,
         timezone=str(app_sec.get("timezone", "Europe/Istanbul")),
-        host=os.getenv("FIYAKALI_HOST", str(srv_sec.get("host", "0.0.0.0"))),
-        port=int(os.getenv("FIYAKALI_PORT", srv_sec.get("port", 8765))),
+        theme=str(app_sec.get("theme", "crimson-lab")),
+        wake_words=wake_words,
+        persona=persona,
+        host=os.getenv("GECE_LENA_HOST", str(srv_sec.get("host", "0.0.0.0"))),
+        port=int(os.getenv("GECE_LENA_PORT", srv_sec.get("port", 8765))),
         cors_origins=list(cors_origins),
         api_token=raw_token,
         using_default_token=using_default_token,
@@ -217,7 +248,7 @@ def load_config(
         receipts_dir=_resolve_path(raw_receipts),
         obsidian_vault_path=vault_path,
         obsidian_watch_enabled=_parse_bool(
-            os.getenv("FIYAKALI_OBSIDIAN_WATCH"),
+            os.getenv("GECE_LENA_OBSIDIAN_WATCH"),
             _parse_bool(obs_sec.get("watch_enabled", False)),
         ),
         obsidian_auto_sync=_parse_bool(obs_sec.get("auto_sync_on_startup", True), True),

@@ -14,12 +14,12 @@ if exist ".venv\Scripts\pythonw.exe" (
 )
 
 if /I "%~1"=="--console" (
-    echo [Fiyakali] Konsol modunda baslatiliyor...
-    "%PYTHON_EXE%" -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
+    echo [Gece Lena] Konsol modunda baslatiliyor...
+    "%PYTHON_EXE%" -m uvicorn backend.main:app --host 127.0.0.1 --port 8765
     goto :eof
 )
 
-echo [Fiyakali] Sistem tepsisi uygulamasi baslatiliyor...
+echo [Gece Lena] Masaustu paneli ve sistem tepsisi baslatiliyor...
 if exist "%PYTHONW_EXE%" (
     start "" "%PYTHONW_EXE%" -m windows_app.tray
 ) else (

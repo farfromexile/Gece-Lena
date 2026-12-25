@@ -181,7 +181,7 @@ class CommandRouter:
                 if action == "publish":
                     result = await asyncio.to_thread(
                         client.publish_post,
-                        title or "Fiyakalı Güncellemesi",
+                        title or "Gece Lena Güncellemesi",
                         body or "",
                         category,
                         publish,
@@ -229,7 +229,7 @@ class CommandRouter:
                     except Exception:
                         pass
 
-                if action == "list_devices":
+                if action in {"list", "list_devices"}:
                     devices = await asyncio.to_thread(bridge.list_devices)
                     result = {"ok": True, "devices": devices}
                 elif action == "launch_app":

@@ -1,4 +1,4 @@
-# FİYAKALI — Çekirdek Python Bağımlılıkları (Python 3.11)
+# GECE LENA — Çekirdek Python Bağımlılıkları (Python 3.11)
 # Kurulum: pip install -r requirements.txt
 
 # === Web API & Sunucu ===

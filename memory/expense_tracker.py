@@ -7,7 +7,7 @@ from datetime import date as date_cls
 from typing import Any
 
 from .contradiction import tr_lower
-from .db import FiyakaliDB, utc_now_iso
+from .db import GeceLenaDB, utc_now_iso
 
 _CURRENCY_ALIASES = {
     "TL": "TRY",
@@ -48,7 +48,7 @@ def normalize_currency(currency: str | None) -> str:
 class ExpenseTracker:
     """Harcama kayıtlarını SQLite üzerinde saklar ve SQL ile doğru toplam/kırılım hesaplar."""
 
-    def __init__(self, db: FiyakaliDB) -> None:
+    def __init__(self, db: GeceLenaDB) -> None:
         self.db = db
 
     def add_expense(
@@ -263,7 +263,7 @@ class ExpenseTracker:
             f"period: {ym}",
             f"total_records: {summary['count']}",
             "tags:",
-            "  - fiyakali",
+            "  - gece-lena",
             "  - harcamalar",
             "---",
             "",

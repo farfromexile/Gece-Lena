@@ -112,7 +112,7 @@ class Orchestrator:
                         "task.failed", record.to_dict(), source="orchestrator"
                     )
 
-        bg_task = asyncio.create_task(_runner(), name=f"fiyakali-{kind}-{task_id}")
+        bg_task = asyncio.create_task(_runner(), name=f"gece-lena-{kind}-{task_id}")
         self._bg_refs.add(bg_task)
         bg_task.add_done_callback(self._bg_refs.discard)
         return record

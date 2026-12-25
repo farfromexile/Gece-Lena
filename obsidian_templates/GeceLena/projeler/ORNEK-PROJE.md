@@ -5,7 +5,7 @@ status: aktif
 repo_path: "[yerel-repo-yolu]"
 updated: YYYY-MM-DD
 tags:
-  - fiyakali
+  - gece-lena
   - proje
   - sablon
 ---

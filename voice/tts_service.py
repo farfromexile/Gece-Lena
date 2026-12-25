@@ -115,10 +115,10 @@ class TTSService:
                 "Add-Type -AssemblyName System.Speech; "
                 "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
                 f"$s.Rate = {self.rate}; "
-                "$s.Speak($env:FIYAKALI_TTS_TEXT)"
+                "$s.Speak($env:GECE_LENA_TTS_TEXT)"
             )
             env = os.environ.copy()
-            env["FIYAKALI_TTS_TEXT"] = cleaned
+            env["GECE_LENA_TTS_TEXT"] = cleaned
             try:
                 if async_mode:
                     self._sapi_proc = subprocess.Popen(
