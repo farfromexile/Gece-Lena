@@ -77,8 +77,8 @@ Tüm metinler Türkçe karakter (`ğ, ü, ş, ı, İ, ö, ç`) desteği yüksek 
 ## 5. Exile Cyber Labs (ECL) ve Gece Lena Marka Kuralları
 
 1. **ECL Logosu (`flutter_app/assets/images/ecl_logo_white.png`):** Orijinal siyah geometrik ECL ambleminden alt yazı ve dış çerçeve kırpılarak **%100 şeffaf arka plan üzerinde saf beyaz (`#FAF8F5`) RGBA PNG** olarak üretilmiştir; sol rayın en altında `EXILE CYBER LABS` etiketiyle birlikte kullanılır.
-2. **Gece Lena Amblemi (`flutter_app/assets/images/gece_lena_emblem.png`):** Neon karanfil çiçeği + alev + halka amblemi merkezlenmiş `512x512` kare PNG olarak sol ray üstünde ve mobil başlıkta kullanılır.
-3. **Uygulama İkonu (`gece_lena_icon.ico`):** Hem `flutter_app/windows/runner/resources/app_icon.ico` (`.exe` ikonu) hem de `flutter_app/assets/icons/gece_lena_icon.ico` (sistem tepsisi ikonu) olarak paylaşılır.
+2. **Gece Lena Amblemi (`flutter_app/assets/images/gece_lena_emblem.png`):** Resmi logo olarak **Konsept 1 (Nocturne Crescent Monogram)** seçilmiştir — mercan (`#F25C7A`) `GL` + hilal monogramı, asit yeşil (`#C8EB78`) alt aksan ve alev sarısı (`#EFEA6E`) yıldız; merkezlenmiş `512x512` kare PNG olarak sol ray üstünde ve mobil başlıkta kullanılır.
+3. **Uygulama İkonu (`gece_lena_icon.ico` & Android `mipmap-*`):** Konsept 1 monogramından çoklu çözünürlüklü (`16–256`) `.ico` üretilerek hem `flutter_app/windows/runner/resources/app_icon.ico` (`.exe` ikonu) hem `flutter_app/assets/icons/gece_lena_icon.ico` (sistem tepsisi ikonu) olarak kullanılır; Android başlatıcı ikonları (`mipmap-mdpi..xxxhdpi`) aynı monogramla üretilir.
 4. **Kişilik ve Hitap Dili:** Sıcak, doğal ve sadık ton korunur; hitap yalnızca **`Nihat`** veya **`Burak`** olarak kullanılır.
 
 ---

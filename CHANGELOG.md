@@ -1,5 +1,14 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [0.4.3] - 2026-12-25
+### Eklendi / Güncellendi
+- **Resmi Gece Lena Logosu — Konsept 1 (Nocturne Crescent Monogram):**
+  - `assets/gece_lena_logo.png` (1024×1024 PNG) oluşturuldu ve `README.md` üst bölümüne eklendi.
+  - Windows tepsi ve uygulama ikonları (`windows_app/assets/gece_lena_icon.ico`, `flutter_app/assets/icons/gece_lena_icon.ico`, `flutter_app/windows/runner/resources/app_icon.ico`) çoklu çözünürlüklü (16–256) olarak yenilendi.
+  - `flutter_app/assets/images/gece_lena_emblem.png` (512×512) ve `flutter_app/` + `wear_app/` Android/Wear OS launcher ikonları (`mipmap-mdpi..xxxhdpi`) güncellendi.
+  - `DESIGN.md` içine Konsept 1 marka kararı işlendi.
+  - Windows `Release/gece_lena.exe`, Galaxy A54 (`SM_A546E`) ve Galaxy Watch8 Classic (`SM_L500`) yeni logolu Release derlemeleriyle güncellendi.
+
 ## [0.4.2] - 2026-12-25
 ### Eklendi
 - **Galaxy Watch8 Classic Döner Çerçeve (Rotary Bezel) Desteği (`wear_app/`):**

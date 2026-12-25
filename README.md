@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/gece_lena_logo.png" alt="Gece Lena — Nocturne Crescent Monogram" width="180" />
+</p>
+
 # GECE LENA
 
 **Windows 7/24 çekirdeği, %100 Native Flutter (Windows + Android + Galaxy Watch8 Classic) arayüzü ve çift telefon desteğiyle %100 ücretsiz, lokal ağırlıklı kişisel yapay zeka asistanı.**
