@@ -1,5 +1,16 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [0.7.3] - 2026-12-25
+### Düzeltildi (Kritik Motor Çökmesi)
+- **Flutter 3.50.1 `AccessibilityBridge` `0xc0000005` / `0xc000041d` Çökmesi (`flutter_app/`):**
+  - `dbghelp.dll` + PDB incelemesiyle doğrulanan `flutter::AccessibilityBridge::CreateRemoveReparentedNodesUpdate +0xba` (`accessibility_bridge.cc:229`) hatası giderildi.
+  - `flutter_app/lib/main.dart`: `MaterialApp.builder` içinde yalnızca Windows'ta `ExcludeSemantics(excluding: !kIsWeb && Platform.isWindows, ...)` eklendi (Android/mobil erişilebilirlik etkilenmez).
+  - `flutter_app/windows/runner/flutter_window.cpp`: `FlutterWindow::MessageHandler` en başında `WM_GETOBJECT` doğrudan `DefWindowProc(hwnd, message, wparam, lparam)` ile yönlendirildi.
+
+### Doğrulandı
+- `flutter analyze` (0 sorun), `flutter test` (tümü geçti), `Release/gece_lena.exe` (34.3s).
+- Canlı `WM_GETOBJECT` (10 sn tekrarlı, top-level + `FLUTTERVIEW`) + `WM_CLOSE` stres testi: `AFTER_STRESS_ALIVE=True`, `AFTER_CLOSE_ALIVE=true` (tepsiye gizlendi), Event Viewer **`NO_CRASH_EVENTS_OK`**.
+
 ## [0.7.2] - 2026-12-25
 ### Düzeltildi (Stabilite)
 - **Sessiz Backend Başlatıcı (`scripts/run_backend_silent.py`, `start_gece_lena.bat`):**

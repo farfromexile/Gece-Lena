@@ -43,6 +43,10 @@ class _GeceLenaAppState extends State<GeceLenaApp> {
       theme: CrimsonTheme.dark(),
       darkTheme: CrimsonTheme.dark(),
       themeMode: ThemeMode.dark,
+      builder: (context, child) => ExcludeSemantics(
+        excluding: !kIsWeb && Platform.isWindows,
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: MainShell(api: widget.api),
     );
   }
