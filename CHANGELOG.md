@@ -1,5 +1,13 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [0.7.1] - 2026-12-25
+### Değişti
+- **Yeni Resmi Uygulama İkonu (`icon.jpeg`):**
+  - `assets/gece_lena_logo.png` (1024×1024 PNG) yenilendi.
+  - Windows tepsi ve uygulama ikonları (`windows_app/assets/gece_lena_icon.ico`, `flutter_app/assets/icons/gece_lena_icon.ico`, `flutter_app/windows/runner/resources/app_icon.ico`), `flutter_app/assets/images/gece_lena_emblem.png` ve Android A54 / Wear OS Watch8 Classic `mipmap-*` launcher ikonları güncellendi.
+  - `.gitignore` içine `/icon.jpeg` ve `assets/gecem.jpeg` eklendi.
+  - Windows `Release/gece_lena.exe`, Galaxy A54 ve Galaxy Watch8 Classic yeni ikonla güncellendi.
+
 ## [0.7.0] - 2026-12-25
 ### Eklendi / Güncellendi
 - **Proje Kökü `S:\GeceLena`:** Tüm geliştirme, Python `.venv`, Flutter Windows/Android ve Wear OS derlemeleri **`S:\GeceLena`** dizinine taşındı.

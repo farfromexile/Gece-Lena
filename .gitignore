@@ -39,6 +39,8 @@ local.properties
 
 # Ham / yerel büyük dosyalar (optimize edilmiş kopya assets/ altında tutulur)
 /gecelena.png
+/icon.jpeg
+assets/gecem.jpeg
 windows_android_j_a_r_v_i_s_mimarisi_github_projeleri.md
 
 # Flutter / Dart derleme ve önbellek dosyaları
