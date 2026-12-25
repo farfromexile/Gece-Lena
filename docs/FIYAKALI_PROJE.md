@@ -118,15 +118,15 @@ Fiyakali/
 
 ## 4. Geliştirme Fazları
 
-1. **Faz 1:** Proje iskeleti, FastAPI + WebSocket çekirdeği ve Tailscale bağlantısı.
-2. **Faz 2:** Windows tam kontrol ve anlık ekran görüntüsü (SS).
-3. **Faz 3:** Spotify Premium, Ttec/Tuya ışık, `exile-blog` MCP ve Gemini araştırma entegrasyonları.
-4. **Faz 4:** İki katmanlı hafıza, Obsidian senkron, harcama/dekont DB ve lokal ses/dikte motoru.
-5. **Faz 5:** Windows sistem tepsisi (`pystray`) ve otomatik başlangıç.
-6. **Faz 6:** 1. Telefon sürekli ADB köprüsü (`Mobile MCP` / `Mobilerun` / `scrcpy`).
-7. **Faz 7:** Ana Android uygulaması (Kotlin).
-8. **Faz 8:** Galaxy Watch8 Classic (Wear OS) uygulaması.
-9. **Faz 9:** Uçtan uca test, hata kurtarma ve stabilizasyon.
+1. [x] **Faz 1:** Proje iskeleti, FastAPI + WebSocket çekirdeği (`backend/`, `config.yaml`, `.env.example`, `requirements.txt`). *(Canlı `.env` ve Tailscale kurulumu bekliyor.)*
+2. [x] **Faz 2:** Windows tam kontrol (`windows_control/`) ve anlık ekran görüntüsü (SS) — **15/15 pytest OK**.
+3. [x] **Faz 3:** Spotify Premium, Ttec/Tuya ışık, `exile-blog` MCP ve Gemini araştırma adaptörleri (`integrations/`). *(Canlı API anahtarları `.env`'de bekleniyor.)*
+4. [x] **Faz 4:** İki katmanlı hafıza, Obsidian senkron, harcama/dekont DB (`memory/`, `obsidian_templates/`) ve lokal ses sarmalayıcıları (`voice/`).
+5. [x] **Faz 5:** Windows sistem tepsisi (`windows_app/`, `pystray`, ikon ve `autostart.py`).
+6. [x] **Faz 6:** 1. Telefon sürekli ADB / `scrcpy` köprüsü adaptörleri (`adb_phone.py`, `scrcpy_runner.py`).
+7. [ ] **Faz 7:** Ana Android uygulaması (Kotlin).
+8. [ ] **Faz 8:** Galaxy Watch8 Classic (Wear OS) uygulaması.
+9. [ ] **Faz 9:** Canlı `.env`/Tailscale ile uçtan uca cihaz testi, hata kurtarma ve Windows otomatik başlangıç kaydı.
 
 ---
 

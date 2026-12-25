@@ -1,0 +1,220 @@
+"""Fiyakalı merkezi FastAPI + WebSocket ana sunucusu."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from contextlib import asynccontextmanager
+from typing import AsyncIterator
+
+from fastapi import Depends, FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+
+from backend.api import commands, expenses, health, memory, research, screen, stats
+from backend.auth import verify_bearer_token, verify_websocket_token
+from backend.config_loader import AppConfig, get_config
+from backend.models.state import AppState
+from backend.orchestrator import Orchestrator
+from backend.router import CommandRouter
+
+logger = logging.getLogger("fiyakali.backend")
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s",
+)
+
+
+def create_app(config: AppConfig | None = None, state: AppState | None = None) -> FastAPI:
+    """Yapılandırılmış FastAPI uygulama örneği üretir."""
+    cfg = config or get_config()
+    app_state = state or AppState(config=cfg)
+    orchestrator = Orchestrator(
+        event_bus=app_state.event_bus,
+        max_concurrent=cfg.max_concurrent_tasks,
+    )
+    router = CommandRouter(app_state)
+    app_state.orchestrator = orchestrator
+    app_state.router = router
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        await orchestrator.start()
+
+        # Obsidian otomatik senkron / izleme (yapılandırıldıysa)
+        if app_state.obsidian_sync is not None and cfg.obsidian_vault_path is not None:
+            if cfg.obsidian_vault_path.exists():
+                if cfg.obsidian_auto_sync:
+                    try:
+                        await asyncio.to_thread(app_state.obsidian_sync.sync_once)
+                    except Exception as exc:
+                        logger.warning("Başlangıç Obsidian senkronu atlandı: %s", exc)
+                if cfg.obsidian_watch_enabled:
+                    try:
+                        app_state.obsidian_sync.start_watching()
+                    except Exception as exc:
+                        logger.warning("Obsidian izleyici başlatılamadı: %s", exc)
+
+        await app_state.event_bus.publish(
+            "system.started",
+            {"app": cfg.app_name, "version": cfg.version, "env": cfg.env},
+            source="system",
+        )
+        logger.info("%s v%s hazır (%s:%s)", cfg.app_name, cfg.version, cfg.host, cfg.port)
+        try:
+            yield
+        finally:
+            if app_state.obsidian_sync is not None:
+                try:
+                    app_state.obsidian_sync.stop_watching()
+                except Exception as exc:
+                    logger.debug("Obsidian izleyici durdurma hatası: %s", exc)
+            await orchestrator.stop()
+            await app_state.event_bus.publish("system.stopped", {}, source="system")
+            if app_state.db is not None and callable(getattr(app_state.db, "close", None)):
+                try:
+                    app_state.db.close()
+                except Exception as exc:
+                    logger.debug("Veritabanı kapatma hatası: %s", exc)
+
+    app = FastAPI(
+        title=f"{cfg.app_name} Core API",
+        version=cfg.version,
+        description="Windows 7/24 çekirdeği, çift telefon ve Galaxy Watch8 Classic için merkezi API.",
+        lifespan=lifespan,
+    )
+    app.state.fiyakali = app_state
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cfg.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    # Public sağlık ucu (token gerektirmez)
+    @app.get("/healthz", tags=["system"])
+    async def healthz() -> dict:
+        return {
+            "status": "ok",
+            "app": cfg.app_name,
+            "version": cfg.version,
+            "env": cfg.env,
+            "uptime_seconds": app_state.uptime_seconds(),
+            "ws_clients": app_state.event_bus.subscriber_count,
+            "using_default_token": cfg.using_default_token,
+        }
+
+    # Bearer token korumalı /api/* yönlendiricileri
+    auth_deps = [Depends(verify_bearer_token)]
+    app.include_router(stats.router, prefix="/api", dependencies=auth_deps)
+    app.include_router(commands.router, prefix="/api/commands", dependencies=auth_deps)
+    app.include_router(screen.router, prefix="/api/screen", dependencies=auth_deps)
+    app.include_router(research.router, prefix="/api/research", dependencies=auth_deps)
+    app.include_router(health.router, prefix="/api/health", dependencies=auth_deps)
+    app.include_router(expenses.router, prefix="/api/expenses", dependencies=auth_deps)
+    app.include_router(memory.router, prefix="/api/memory", dependencies=auth_deps)
+
+    # Canlı olay yayını + komut WebSocket ucu
+    @app.websocket("/ws")
+    async def websocket_endpoint(websocket: WebSocket) -> None:
+        if not verify_websocket_token(websocket):
+            await websocket.close(code=1008, reason="Yetkisiz erişim: geçersiz token.")
+            return
+
+        await websocket.accept()
+        queue = await app_state.event_bus.subscribe()
+
+        await websocket.send_json(
+            {
+                "type": "ws.connected",
+                "app": cfg.app_name,
+                "version": cfg.version,
+                "uptime_seconds": app_state.uptime_seconds(),
+            }
+        )
+
+        async def _sender() -> None:
+            while True:
+                event = await queue.get()
+                await websocket.send_json(event)
+
+        async def _receiver() -> None:
+            while True:
+                raw_text = await websocket.receive_text()
+                try:
+                    message = json.loads(raw_text)
+                except json.JSONDecodeError:
+                    await websocket.send_json(
+                        {"type": "error", "error": "Geçersiz JSON mesajı."}
+                    )
+                    continue
+
+                if not isinstance(message, dict):
+                    await websocket.send_json(
+                        {"type": "error", "error": "Mesaj bir JSON nesnesi olmalıdır."}
+                    )
+                    continue
+
+                msg_type = str(message.get("type", "command")).lower()
+                request_id = message.get("request_id")
+                if msg_type == "ping":
+                    await websocket.send_json(
+                        {"type": "pong", "request_id": request_id}
+                    )
+                    continue
+
+                action = str(message.get("action") or "")
+                params = message.get("params") or {}
+                if not action:
+                    await websocket.send_json(
+                        {
+                            "type": "command.result",
+                            "request_id": request_id,
+                            "ok": False,
+                            "error": "'action' alanı zorunludur.",
+                        }
+                    )
+                    continue
+
+                result = await router.dispatch(action, params, source="ws")
+                await websocket.send_json(
+                    {
+                        "type": "command.result",
+                        "request_id": request_id,
+                        "action": action,
+                        "result": result,
+                    }
+                )
+
+        sender_task = asyncio.create_task(_sender())
+        receiver_task = asyncio.create_task(_receiver())
+        try:
+            done, pending = await asyncio.wait(
+                {sender_task, receiver_task},
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            for task in pending:
+                task.cancel()
+            await asyncio.gather(*pending, return_exceptions=True)
+            for task in done:
+                exc = task.exception()
+                if exc is not None and not isinstance(exc, WebSocketDisconnect):
+                    logger.debug("WebSocket görev sonlandı: %s", exc)
+        except WebSocketDisconnect:
+            pass
+        finally:
+            await app_state.event_bus.unsubscribe(queue)
+
+    return app
+
+
+app = create_app()
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    cfg = get_config()
+    uvicorn.run("backend.main:app", host=cfg.host, port=cfg.port, reload=False)

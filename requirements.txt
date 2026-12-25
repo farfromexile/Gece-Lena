@@ -1,0 +1,41 @@
+# FİYAKALI — Çekirdek Python Bağımlılıkları (Python 3.11)
+# Kurulum: pip install -r requirements.txt
+
+# === Web API & Sunucu ===
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.9.0
+python-multipart>=0.0.12
+httpx>=0.27.0
+websockets>=13.0
+
+# === Yapılandırma & Yardımcılar ===
+PyYAML>=6.0.2
+python-dotenv>=1.0.1
+
+# === Sistem, Görsel & Dosya İzleme ===
+Pillow>=10.4.0
+psutil>=6.0.0
+watchdog>=5.0.0
+
+# === Windows Sistem Tepsisi ===
+pystray>=0.19.5
+
+# === Test ===
+pytest>=8.3.0
+
+# === Opsiyonel: Akıllı Ev & Spotify ===
+# tinytuya>=1.14.0
+# spotipy>=2.24.0
+
+# === Opsiyonel: Daha Hızlı Ekran Yakalama & UI Otomasyonu ===
+# mss>=9.0.1
+# pywinauto>=0.6.8
+
+# === Opsiyonel: RTX 3060 Lokal Ses / Dikte / Wake-Word (Ağır GPU Paketleri) ===
+# RealtimeSTT>=0.3.0
+# faster-whisper>=1.0.3
+# RealtimeTTS>=0.4.0
+# openwakeword>=0.6.0
+# sounddevice>=0.5.0
+# onnxruntime-gpu>=1.19.0

@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 *$py.class
+.venv/
 *.venv/
 venv/
 .env
@@ -9,7 +10,10 @@ venv/
 !.env.example
 
 # Veritabanı ve kişisel veriler
+data/
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
 memory/data/

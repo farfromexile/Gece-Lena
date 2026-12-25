@@ -30,21 +30,47 @@
 
 ---
 
+## Hızlı Kurulum ve Çalıştırma
+
+```powershell
+# 1. Sanal ortam ve temel bağımlılıklar
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# 2. Ortam değişkenlerini hazırlayın (asla git'e eklemeyin)
+Copy-Item .env.example .env
+
+# 3. API sunucusunu başlatın (varsayılan: http://127.0.0.1:8765)
+uvicorn backend.main:app --host 0.0.0.0 --port 8765
+
+# 4. Veya Windows sistem tepsisi uygulamasını başlatın
+python -m windows_app.tray
+
+# 5. Testleri çalıştırın
+pytest -v
+```
+
+> Opsiyonel GPU ses/dikte (`RealtimeSTT`, `faster-whisper`, `RealtimeTTS`, `openwakeword`) ve donanım paketleri (`tinytuya`, `spotipy`, `mss`) `requirements.txt` içinde yorumlu olarak listelenmiştir.
+
+---
+
 ## İlerleme Durumu
 
 | Faz | Modül | Durum |
 | :--- | :--- | :---: |
 | Hazırlık | Mimari tasarım, ağaç yapısı, 1920×1080 blueprint görseli | ✅ Tamamlandı |
 | Hazırlık | `exile-blog` MCP OAuth bağlantısı & deneme yayını testi | ✅ Tamamlandı |
-| Faz 1 | Proje iskeleti, FastAPI çekirdek & Tailscale bağlantısı | ⏳ Bekliyor |
-| Faz 2 | Windows tam kontrol & anlık ekran görüntüsü | ⏳ Bekliyor |
-| Faz 3 | Spotify, Ttec/Tuya ışık, `exile-blog` MCP & Gemini araştırma | ⏳ Bekliyor |
-| Faz 4 | İki katmanlı hafıza, Obsidian senkron, harcama DB & lokal ses | ⏳ Bekliyor |
-| Faz 5 | Windows sistem tepsisi uygulaması (`pystray`) | ⏳ Bekliyor |
-| Faz 6 | 1. Telefon sürekli ADB köprüsü (`Mobile MCP` / `scrcpy`) | ⏳ Bekliyor |
+| Faz 1 | Proje iskeleti, FastAPI + WebSocket çekirdek (`backend/`), token doğrulama | ✅ Çekirdek hazır (15/15 pytest) |
+| Faz 2 | Windows tam kontrol (`windows_control/`) & anlık ekran görüntüsü | ✅ Çekirdek hazır (15/15 pytest) |
+| Faz 3 | Spotify, Ttec/Tuya ışık, `exile-blog` MCP & Gemini araştırma adaptörleri (`integrations/`) | ✅ Adaptörler hazır (15/15 pytest) |
+| Faz 4 | İki katmanlı hafıza, Obsidian senkron, harcama DB (`memory/`) & lokal ses sarmalayıcıları (`voice/`) | ✅ Çekirdek hazır (15/15 pytest) |
+| Faz 5 | Windows sistem tepsisi uygulaması (`windows_app/`, `pystray`, ikon & autostart) | ✅ Çekirdek hazır (15/15 pytest) |
+| Faz 6 | 1. Telefon sürekli ADB / `scrcpy` köprüsü (`integrations/adb_phone.py`, `scrcpy_runner.py`) | ✅ Çekirdek hazır (15/15 pytest) |
+| Kurulum | Canlı `.env` yapılandırması & **Tailscale** kurulumu / cihaz eşleştirme | ⏳ Bekliyor |
 | Faz 7 | Ana Android uygulaması (Kotlin) | ⏳ Bekliyor |
 | Faz 8 | Galaxy Watch8 Classic (Wear OS) uygulaması | ⏳ Bekliyor |
-| Faz 9 | Uçtan uca test & otomatik başlangıç | ⏳ Bekliyor |
+| Faz 9 | Uçtan uca canlı cihaz testi & Windows otomatik başlangıç kaydı | ⏳ Bekliyor |
 
 ---
 

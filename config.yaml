@@ -1,0 +1,66 @@
+# FİYAKALI — Merkezi Sistem Yapılandırması
+# Not: Gizli anahtarlar (API key, token, şifre) .env dosyasında tutulmalıdır.
+
+app:
+  name: "Fiyakalı"
+  version: "0.1.0"
+  env: "development" # development | production
+  timezone: "Europe/Istanbul"
+
+server:
+  host: "0.0.0.0"
+  port: 8765
+  cors_origins:
+    - "http://localhost:8765"
+    - "http://127.0.0.1:8765"
+  # FIYAKALI_API_TOKEN env değişkeni önceliklidir.
+  # Geliştirme ortamında boş bırakılırsa varsayılan güvenli dev token kullanılır.
+  api_token: ""
+  max_upload_mb: 15
+
+storage:
+  db_path: "data/fiyakali.db"
+  receipts_dir: "data/receipts"
+
+obsidian:
+  vault_path: "" # Örn: "C:/Users/kullanici/Documents/ObsidianVault/Fiyakali"
+  watch_enabled: false
+  auto_sync_on_startup: true
+
+voice:
+  wake_word: "hey fiyakali"
+  wake_word_model: "voice/models/hey_fiyakali.onnx"
+  stt_model: "small"
+  stt_device: "cuda"
+  tts_enabled: true
+  language: "tr"
+
+screen:
+  default_format: "jpeg"
+  default_quality: 80
+  default_max_width: 1920
+
+integrations:
+  spotify:
+    enabled: false
+    redirect_uri: "http://127.0.0.1:8888/callback"
+  tuya:
+    enabled: false
+    version: 3.3
+  exile_blog:
+    enabled: true
+    server_url: "https://exilecyberlabs.com/blog/mcp"
+  gemini:
+    enabled: false
+    model: "gemini-2.5-flash"
+  adb:
+    enabled: true
+    serial: ""
+
+health:
+  heart_rate_source_default: "watch8-classic"
+  stale_after_seconds: 180
+
+orchestrator:
+  max_concurrent_tasks: 4
+  command_history_limit: 100
