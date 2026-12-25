@@ -37,6 +37,10 @@ local.properties
 *.apk
 *.aab
 
+# Ham / yerel büyük dosyalar (optimize edilmiş kopya assets/ altında tutulur)
+/gecelena.png
+windows_android_j_a_r_v_i_s_mimarisi_github_projeleri.md
+
 # Flutter / Dart derleme ve önbellek dosyaları
 flutter_app/build/
 flutter_app/.dart_tool/

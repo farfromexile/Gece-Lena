@@ -1,5 +1,7 @@
 <p align="center">
-  <img src="assets/gece_lena_logo.png" alt="Gece Lena — Nocturne Crescent Monogram" width="180" />
+  <img src="assets/gece_lena_avatar.png" alt="Gece Lena — Resmi Karakter Görünümü" width="220" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="assets/gece_lena_logo.png" alt="Gece Lena — Nocturne Crescent Monogram" width="160" />
 </p>
 
 # GECE LENA
@@ -92,7 +94,8 @@ flutter build apk --debug
 | Faz 8 | **Native Flutter Wear OS Uygulaması** (`wear_app/`, port `8787`, Watch8 Classic canlı yüklü) | ✅ Canlı |
 | Faz 9 | Canlı Obsidian (9.712 not), RTX 3060 STT/TTS, Tuya/Spotify paketleri | ✅ Hazır |
 | Faz 10 | **Akıllı Sohbet Beyni (`/api/chat`) + Otomatik Araç Çağırma + Android `tr-TR` Dikte** | ✅ Canlı |
-| Faz 11 | **Tailscale** ev dışı canlı doğrulama & Tuya ampul / Spotify OAuth tamamlama | ⏳ Bekliyor |
+| Faz 11 | **`S:\GeceLena` Göçü + Resmi Gece Lena Karakter Avatarı (Desktop / A54 / Watch8)** | ✅ Canlı |
+| Faz 12 | **Tailscale** ev dışı canlı doğrulama & Tuya ampul / Spotify OAuth tamamlama | ⏳ Bekliyor |
 
 ---
 

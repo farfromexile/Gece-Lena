@@ -1,7 +1,7 @@
 name: gece_lena
 description: "Gece Lena — %100 Native Flutter Komuta Merkezi (Windows Desktop + Android)"
 publish_to: 'none'
-version: 0.4.0+1
+version: 0.7.0+1
 
 environment:
   sdk: ^3.14.0
@@ -28,4 +28,5 @@ flutter:
   assets:
     - assets/images/ecl_logo_white.png
     - assets/images/gece_lena_emblem.png
+    - assets/images/gece_lena_avatar.png
     - assets/icons/gece_lena_icon.ico

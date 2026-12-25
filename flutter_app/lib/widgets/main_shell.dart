@@ -504,7 +504,7 @@ class _TopBar extends StatelessWidget {
           ),
           if (!compact) ...[
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
                 color: CrimsonColors.surface2,
                 borderRadius: BorderRadius.circular(4),
@@ -514,11 +514,29 @@ class _TopBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 6,
-                    height: 6,
+                    width: 22,
+                    height: 22,
                     decoration: BoxDecoration(
-                      color: statusColor,
+                      color: CrimsonColors.surface1,
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: statusColor.withValues(alpha: 0.7),
+                        width: 1,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset(
+                      'assets/images/gece_lena_avatar.png',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                      errorBuilder: (_, _, _) => Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: statusColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),

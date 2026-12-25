@@ -18,6 +18,7 @@ void main() {
     expect(find.text('EXILE CYBER LABS'), findsOneWidget);
     expect(find.textContaining('Merhaba Nihat'), findsWidgets);
     expect(find.text('Gece Lena'), findsOneWidget);
+    expect(find.text('Merhaba Nihat, buradayım — ne yapalım?'), findsOneWidget);
     expect(find.text('Ekranda ne var?'), findsOneWidget);
     expect(find.text('Bu ay ne kadar harcadım?'), findsOneWidget);
     expect(find.text('Nabzım kaç?'), findsOneWidget);

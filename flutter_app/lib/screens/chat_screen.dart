@@ -249,33 +249,33 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // Üst sıcak karşılama şeridi
+        // Üst sıcak karşılama şeridi (şeffaf arka planlı Gece Lena portresi)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
           child: LabPanel(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
-                    color: Colors.black,
-                    shape: BoxShape.circle,
+                    color: CrimsonColors.surface1,
+                    borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: CrimsonColors.crimson.withValues(alpha: 0.6),
+                      color: CrimsonColors.crimson.withValues(alpha: 0.65),
                       width: 1,
                     ),
                   ),
-                  child: ClipOval(
-                    child: Image.asset(
-                      'assets/images/gece_lena_emblem.png',
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const Icon(
-                        Icons.auto_awesome_outlined,
-                        color: CrimsonColors.crimson,
-                        size: 18,
-                      ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Image.asset(
+                    'assets/images/gece_lena_avatar.png',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                    errorBuilder: (_, _, _) => const Icon(
+                      Icons.auto_awesome_outlined,
+                      color: CrimsonColors.crimson,
+                      size: 20,
                     ),
                   ),
                 ),
@@ -288,7 +288,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         'Merhaba Nihat, dinliyorum',
                         style: CrimsonTextStyles.sectionTitle,
                       ),
-                      const SizedBox(height: 1),
+                      const SizedBox(height: 2),
                       Text(
                         _statusHint ?? 'Sohbet, Obsidian, harcama, ekran ve cihaz kontrolü tek yerde.',
                         maxLines: 1,
@@ -462,21 +462,40 @@ class _ChatScreenState extends State<ChatScreen> {
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
-          child: const Column(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.chat_bubble_outline_rounded,
-                size: 36,
-                color: CrimsonColors.crimson,
+              Container(
+                width: 144,
+                height: 144,
+                decoration: BoxDecoration(
+                  color: CrimsonColors.surface1,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: CrimsonColors.crimson.withValues(alpha: 0.65),
+                    width: 1,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Image.asset(
+                  'assets/images/gece_lena_avatar.png',
+                  fit: BoxFit.contain,
+                  alignment: Alignment.bottomCenter,
+                  errorBuilder: (_, _, _) => const Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    size: 40,
+                    color: CrimsonColors.crimson,
+                  ),
+                ),
               ),
-              SizedBox(height: 12),
-              Text(
-                'Sohbete hazırız',
+              const SizedBox(height: 14),
+              const Text(
+                'Merhaba Nihat, buradayım — ne yapalım?',
+                textAlign: TextAlign.center,
                 style: CrimsonTextStyles.sectionTitle,
               ),
-              SizedBox(height: 6),
-              Text(
+              const SizedBox(height: 6),
+              const Text(
                 'Aşağıdaki önerilere dokunabilir, yazabilir ya da mikrofonla doğrudan Türkçe komut verebilirsin.',
                 textAlign: TextAlign.center,
                 style: CrimsonTextStyles.muted,
@@ -499,71 +518,113 @@ class _ChatScreenState extends State<ChatScreen> {
         : const <Map<String, dynamic>>[];
     final obsidianHits = (msg['obsidian_hits'] as num?)?.toInt() ?? 0;
 
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 680),
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.fromLTRB(13, 10, 13, 10),
-          decoration: BoxDecoration(
-            color: isUser ? CrimsonColors.surface2 : CrimsonColors.surface1,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: isError
-                  ? CrimsonColors.crimson
-                  : (isUser
-                      ? CrimsonColors.border
-                      : CrimsonColors.crimson.withValues(alpha: 0.4)),
-              width: 1,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final bubble = Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(13, 10, 13, 10),
+      decoration: BoxDecoration(
+        color: isUser ? CrimsonColors.surface2 : CrimsonColors.surface1,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: isError
+              ? CrimsonColors.crimson
+              : (isUser
+                  ? CrimsonColors.border
+                  : CrimsonColors.crimson.withValues(alpha: 0.4)),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    isUser ? 'NİHAT' : 'GECE LENA',
-                    style: CrimsonTextStyles.eyebrow.copyWith(
-                      color: isUser ? CrimsonColors.textMuted : CrimsonColors.crimson,
-                    ),
-                  ),
-                  if (timeStr.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    Text(timeStr, style: CrimsonTextStyles.monoMuted),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 5),
-              SelectableText(
-                content,
-                style: CrimsonTextStyles.body,
-              ),
-              if (!isUser && (actions.isNotEmpty || obsidianHits > 0)) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final a in actions)
-                      StatusPill(
-                        label: _actionLabel(a),
-                        color: CrimsonColors.acid,
-                        showDot: false,
-                      ),
-                    if (obsidianHits > 0)
-                      StatusPill(
-                        label: 'Obsidian ($obsidianHits)',
-                        color: CrimsonColors.cyan,
-                        showDot: false,
-                      ),
-                  ],
+              Text(
+                isUser ? 'NİHAT' : 'GECE LENA',
+                style: CrimsonTextStyles.eyebrow.copyWith(
+                  color: isUser ? CrimsonColors.textMuted : CrimsonColors.crimson,
                 ),
+              ),
+              if (timeStr.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Text(timeStr, style: CrimsonTextStyles.monoMuted),
               ],
             ],
           ),
+          const SizedBox(height: 5),
+          SelectableText(
+            content,
+            style: CrimsonTextStyles.body,
+          ),
+          if (!isUser && (actions.isNotEmpty || obsidianHits > 0)) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final a in actions)
+                  StatusPill(
+                    label: _actionLabel(a),
+                    color: CrimsonColors.acid,
+                    showDot: false,
+                  ),
+                if (obsidianHits > 0)
+                  StatusPill(
+                    label: 'Obsidian ($obsidianHits)',
+                    color: CrimsonColors.cyan,
+                    showDot: false,
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+
+    if (isUser) {
+      return Align(
+        alignment: Alignment.centerRight,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: bubble,
+        ),
+      );
+    }
+
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 718),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              margin: const EdgeInsets.only(right: 8, top: 2),
+              decoration: BoxDecoration(
+                color: CrimsonColors.surface1,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: CrimsonColors.crimson.withValues(alpha: 0.55),
+                  width: 1,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Image.asset(
+                'assets/images/gece_lena_avatar.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                errorBuilder: (_, _, _) => const Icon(
+                  Icons.auto_awesome_outlined,
+                  size: 14,
+                  color: CrimsonColors.crimson,
+                ),
+              ),
+            ),
+            Flexible(child: bubble),
+          ],
         ),
       ),
     );

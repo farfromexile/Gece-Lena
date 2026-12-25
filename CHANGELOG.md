@@ -1,5 +1,14 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [0.7.0] - 2026-12-25
+### Eklendi / Güncellendi
+- **Proje Kökü `S:\GeceLena`:** Tüm geliştirme, Python `.venv`, Flutter Windows/Android ve Wear OS derlemeleri **`S:\GeceLena`** dizinine taşındı.
+- **Resmi Gece Lena Karakter Avatarı (`gecelena.png` → şeffaf RGBA):**
+  - `assets/gece_lena_avatar.png` (1024×1024 RGBA) üretildi ve `README.md` üst bölümüne eklendi.
+  - `flutter_app/assets/images/gece_lena_avatar.png` (768×768 RGBA): sohbet üst karşılama kartı, boş durum portresi, 30×30 mesaj avatarı ve üst çubuk küçük avatarı (`chat_screen.dart`, `main_shell.dart`, `DESIGN.md`).
+  - `wear_app/assets/images/gece_lena_avatar.png` (256×256 RGBA): Watch8 Classic ana nabız ekranında ince `#F25C7A` halkalı yuvarlak avatar.
+- **`.gitignore`:** Kök dizindeki büyük ham `/gecelena.png` ve yerel referans kopyası `windows_android_j_a_r_v_i_s_mimarisi_github_projeleri.md` hariç tutuldu.
+
 ## [0.6.1] - 2026-12-25
 ### Düzeltildi
 - **Galaxy Watch8 Classic Canlı Nabız Sensörü (`wear_app/`):**

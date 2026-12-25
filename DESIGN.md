@@ -56,17 +56,17 @@ Tüm metinler Türkçe karakter (`ğ, ü, ş, ı, İ, ö, ç`) desteği yüksek 
 
 ---
 
-## 4. Adaptive Yerleşim ve 5 Ekranlı Native Mimari
+## 4. Adaptive Yerleşim ve 6 Ekranlı Native Mimari
 
 - **Geniş Ekran (Windows Desktop, `>= 900px`):**
   - Sabit `236px` sol navigasyon rayı (`#131115`, sağda `1px solid #312B36`).
     - Üstte: `gece_lena_emblem.png` + **GECE LENA** kelime markası.
-    - Ortada: 5 ana sekme (`Komuta Merkezi`, `Ekran & Dikte`, `Hafıza & Obsidian`, `Harcama & Dekont`, `Araştırma, Blog & ADB`).
+    - Ortada: 6 ana sekme (`Gece Lena`, `Komuta Merkezi`, `Ekran & Dikte`, `Hafıza & Obsidian`, `Harcama & Dekont`, `Araştırma, Blog & ADB`).
     - Altta: Canlı WebSocket bağlantı durumu + **%100 şeffaf beyaz** `ecl_logo_white.png` + `EXILE CYBER LABS`.
   - Pencere `X` tuşuna basıldığında kapanmaz (`window_manager` `setPreventClose(true)`), **Windows sistem tepsisine gizlenir** (`tray_manager`).
 - **Dar Ekran (Android Mobil, `< 900px`):**
-  - Alt `NavigationBar` ile 5 sekmeye tek başparmakla hızlı geçiş.
-  - Tailscale URL ve Bearer token `SharedPreferences` üzerinde kalıcı olarak saklanır.
+  - Yatay kaydırılabilir taşmasız alt sekme çubuğuyla 6 sekmeye tek başparmakla hızlı geçiş.
+  - Tailscale / LAN URL ve Bearer token `SharedPreferences` üzerinde kalıcı olarak saklanır.
 - **Galaxy Watch8 Classic (Wear OS, `wear_app/`):**
   - `#000000` / `#09080A` AMOLED yuvarlak ekrana özel 3 kompakt sayfa (`PageView`): Nabız & otomatik 60sn gönderim, PC telemetri özeti, tek dokunuş ışık/Spotify/SS komutları.
 - **Üst Bağlam Çubuğu:** `Gece, Lena, Gece Lena · Merhaba Nihat, hazırım` karşılama rozeti ve hızlı yenileme/bağlantı durumu.
@@ -78,8 +78,9 @@ Tüm metinler Türkçe karakter (`ğ, ü, ş, ı, İ, ö, ç`) desteği yüksek 
 
 1. **ECL Logosu (`flutter_app/assets/images/ecl_logo_white.png`):** Orijinal siyah geometrik ECL ambleminden alt yazı ve dış çerçeve kırpılarak **%100 şeffaf arka plan üzerinde saf beyaz (`#FAF8F5`) RGBA PNG** olarak üretilmiştir; sol rayın en altında `EXILE CYBER LABS` etiketiyle birlikte kullanılır.
 2. **Gece Lena Amblemi (`flutter_app/assets/images/gece_lena_emblem.png`):** Resmi logo olarak **Konsept 1 (Nocturne Crescent Monogram)** seçilmiştir — mercan (`#F25C7A`) `GL` + hilal monogramı, asit yeşil (`#C8EB78`) alt aksan ve alev sarısı (`#EFEA6E`) yıldız; merkezlenmiş `512x512` kare PNG olarak sol ray üstünde ve mobil başlıkta kullanılır.
-3. **Uygulama İkonu (`gece_lena_icon.ico` & Android `mipmap-*`):** Konsept 1 monogramından çoklu çözünürlüklü (`16–256`) `.ico` üretilerek hem `flutter_app/windows/runner/resources/app_icon.ico` (`.exe` ikonu) hem `flutter_app/assets/icons/gece_lena_icon.ico` (sistem tepsisi ikonu) olarak kullanılır; Android başlatıcı ikonları (`mipmap-mdpi..xxxhdpi`) aynı monogramla üretilir.
-4. **Kişilik ve Hitap Dili:** Sıcak, doğal ve sadık ton korunur; hitap yalnızca **`Nihat`** veya **`Burak`** olarak kullanılır.
+3. **Resmi Karakter Portresi (`flutter_app/assets/images/gece_lena_avatar.png`):** Kaynak `S:\GeceLena\gecelena.png` (2048×2048 şeffaf RGBA) görselinden şeffaflık korunarak optimize `768×768` RGBA olarak üretilir; siyah wolf cut saç, mercan (`#F25C7A`) kurdele fiyonk, ECL yakalı ceket ve asit yeşil (`#C8EB78`) detaylar Crimson Lab paletiyle birebir örtüşür. Sohbet üst kartında, boş sohbet karşılama ekranında, asistan balonlarında (30×30) ve üst çubuk karşılama rozetinde (22×22) kullanılır.
+4. **Uygulama İkonu (`gece_lena_icon.ico` & Android `mipmap-*`):** Konsept 1 monogramından çoklu çözünürlüklü (`16–256`) `.ico` üretilerek hem `flutter_app/windows/runner/resources/app_icon.ico` (`.exe` ikonu) hem `flutter_app/assets/icons/gece_lena_icon.ico` (sistem tepsisi ikonu) olarak kullanılır; Android başlatıcı ikonları (`mipmap-mdpi..xxxhdpi`) aynı monogramla üretilir.
+5. **Kişilik ve Hitap Dili:** Sıcak, doğal ve sadık ton korunur; hitap yalnızca **`Nihat`** veya **`Burak`** olarak kullanılır.
 
 ---
 

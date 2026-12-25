@@ -45,7 +45,8 @@ class WatchHeartRateScreen extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxHeight < 210;
-          final bpmFontSize = compact ? 38.0 : 48.0;
+          final bpmFontSize = compact ? 36.0 : 44.0;
+          final avatarSize = compact ? 38.0 : 42.0;
 
           return SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
@@ -55,80 +56,118 @@ class WatchHeartRateScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Üst saat + hitap satırı
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _formatClock(now),
-                        style: const TextStyle(
-                          color: CrimsonColors.textPrimary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        width: 3,
-                        height: 3,
-                        decoration: const BoxDecoration(
-                          color: CrimsonColors.textMuted,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        userName,
-                        style: const TextStyle(
-                          color: CrimsonColors.textMuted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: compact ? 4 : 6),
-
-                  // PC çevrimiçi rozeti
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: CrimsonColors.surface1,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: pcOnline
-                            ? CrimsonColors.acidGreen.withValues(alpha: 0.45)
-                            : CrimsonColors.border,
-                      ),
-                    ),
+                  // Üst başlık: Gece Lena yuvarlak avatar (#F25C7A ince halka) + saat/hitap + PC rozeti
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        StatusDot(
-                          color: pcOnline
-                              ? CrimsonColors.acidGreen
-                              : CrimsonColors.crimson,
-                          size: 6,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          pcOnline ? 'PC Çevrimiçi' : 'PC Çevrimdışı',
-                          style: TextStyle(
-                            color: pcOnline
-                                ? CrimsonColors.acidGreen
-                                : CrimsonColors.textMuted,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w600,
+                        Container(
+                          width: avatarSize,
+                          height: avatarSize,
+                          decoration: BoxDecoration(
+                            color: CrimsonColors.surface1,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: CrimsonColors.crimson,
+                              width: 1.5,
+                            ),
                           ),
+                          child: ClipOval(
+                            child: Image.asset(
+                              'assets/images/gece_lena_avatar.png',
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
+                              errorBuilder: (_, _, _) => const Icon(
+                                Icons.auto_awesome,
+                                color: CrimsonColors.crimson,
+                                size: 18,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _formatClock(now),
+                                  style: const TextStyle(
+                                    color: CrimsonColors.textPrimary,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: [FontFeature.tabularFigures()],
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Container(
+                                  width: 3,
+                                  height: 3,
+                                  decoration: const BoxDecoration(
+                                    color: CrimsonColors.textMuted,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  userName,
+                                  style: const TextStyle(
+                                    color: CrimsonColors.textMuted,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 3),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: CrimsonColors.surface1,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: pcOnline
+                                      ? CrimsonColors.acidGreen
+                                          .withValues(alpha: 0.45)
+                                      : CrimsonColors.border,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  StatusDot(
+                                    color: pcOnline
+                                        ? CrimsonColors.acidGreen
+                                        : CrimsonColors.crimson,
+                                    size: 5.5,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    pcOnline ? 'PC Çevrimiçi' : 'PC Çevrimdışı',
+                                    style: TextStyle(
+                                      color: pcOnline
+                                          ? CrimsonColors.acidGreen
+                                          : CrimsonColors.textMuted,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                  SizedBox(height: compact ? 4 : 8),
+                  SizedBox(height: compact ? 5 : 8),
 
                   // Büyük #F25C7A canlı BPM göstergesi
                   Row(

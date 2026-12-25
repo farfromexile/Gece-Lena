@@ -485,9 +485,11 @@ def test_flutter_artifacts_and_wear_manifest() -> None:
     with Image.open(emblem_path) as emb_img:
         assert emb_img.width == emb_img.height and emb_img.width >= 256
 
-    # Wear OS debug APK & manifest
-    apk_path = PROJECT_ROOT / "wear_app" / "build" / "app" / "outputs" / "flutter-apk" / "app-debug.apk"
-    assert apk_path.is_file(), f"Wear OS APK eksik: {apk_path}"
+    # Wear OS APK (release veya debug) & manifest
+    apk_release = PROJECT_ROOT / "wear_app" / "build" / "app" / "outputs" / "flutter-apk" / "app-release.apk"
+    apk_debug = PROJECT_ROOT / "wear_app" / "build" / "app" / "outputs" / "flutter-apk" / "app-debug.apk"
+    apk_path = apk_release if apk_release.is_file() else apk_debug
+    assert apk_path.is_file(), f"Wear OS APK eksik: {apk_release} / {apk_debug}"
     assert apk_path.stat().st_size > 1_000_000
 
     manifest_path = PROJECT_ROOT / "wear_app" / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
@@ -693,6 +695,26 @@ def test_chat_spotify_intents_and_screen_answer(
     assert "Crimson Lab kodu" in scr_actions[0]["summary"]
     assert "Crimson Lab kodu" in scr_body["reply"]
     assert "baba" not in scr_body["reply"].lower()
+
+
+# ---------------------------------------------------------------------------
+# l) v0.7.0: Resmi Gece Lena karakter avatarları (S:\GeceLena)
+# ---------------------------------------------------------------------------
+def test_gece_lena_character_avatars() -> None:
+    expected_avatars = [
+        (PROJECT_ROOT / "assets" / "gece_lena_avatar.png", 1024),
+        (PROJECT_ROOT / "flutter_app" / "assets" / "images" / "gece_lena_avatar.png", 768),
+        (PROJECT_ROOT / "wear_app" / "assets" / "images" / "gece_lena_avatar.png", 256),
+    ]
+    for avatar_path, expected_size in expected_avatars:
+        assert avatar_path.is_file(), f"Karakter avatarı eksik: {avatar_path}"
+        assert avatar_path.stat().st_size > 10_000
+        with Image.open(avatar_path) as img:
+            assert img.mode == "RGBA", f"Avatar RGBA değil: {avatar_path} ({img.mode})"
+            assert img.width == expected_size and img.height == expected_size
+            alpha_min, alpha_max = img.getchannel("A").getextrema()
+            assert alpha_min == 0 and alpha_max == 255
+
 
 
 
