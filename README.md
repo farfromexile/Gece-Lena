@@ -55,8 +55,12 @@ python -m venv .venv
 pip install -r requirements.txt
 Copy-Item .env.example .env
 
-# 2. Tek tıkla başlatma (Backend :8787 + Native Flutter Windows .exe)
+# 2. Tek tıkla sessiz başlatma (Backend :8787 + Native Flutter Windows .exe)
+#    veya masaüstündeki "Gece Lena" kısayolunu kullanın:
 .\start_gece_lena.bat
+
+# İsteğe bağlı: Masaüstü kısayolunu yeniden oluşturun
+powershell -ExecutionPolicy Bypass -File .\scripts\create_desktop_shortcut.ps1
 
 # 3. Backend testleri
 pytest -v

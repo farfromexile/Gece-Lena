@@ -179,6 +179,12 @@ Win32Window::MessageHandler(HWND hwnd,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
   switch (message) {
+    case WM_CLOSE:
+      // X tuşuna basıldığında süreci kapatmak yerine pencereyi sistem tepsisine gizle.
+      // Gerçek çıkış sistem tepsisi menüsündeki "Çıkış" seçeneğiyle yapılır.
+      ShowWindow(hwnd, SW_HIDE);
+      return 0;
+
     case WM_DESTROY:
       window_handle_ = nullptr;
       Destroy();

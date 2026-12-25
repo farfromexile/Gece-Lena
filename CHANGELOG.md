@@ -1,5 +1,18 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [0.7.2] - 2026-12-25
+### Düzeltildi (Stabilite)
+- **Sessiz Backend Başlatıcı (`scripts/run_backend_silent.py`, `start_gece_lena.bat`):**
+  - `pythonw.exe` ortamında `sys.stdout`/`sys.stderr` `None` olduğu için oluşan `AttributeError: 'NoneType' object has no attribute 'isatty'` çökmesi giderildi (`%LOCALAPPDATA%\GeceLena\backend.log` UTF-8 `_LogStream` yönlendirmesi + `127.0.0.1:8787` çift kopya koruması).
+  - `scripts/create_desktop_shortcut.ps1` eklendi ve masaüstüne `Gece Lena.lnk` (gizli pencere `WindowStyle=7`, resmi ikon) oluşturuldu.
+- **Windows Masaüstü Çökme & Tepsi Düzeltmesi (`flutter_app/`):**
+  - Flutter 3.50.1 üzerinde `flutter_windows.dll` `0xc0000005` / `0xc000041d` WndProc çökmesine yol açan eski paketler **`window_manager: ^0.7.2`** ve **`tray_manager: ^0.9.2`** (`nativeapi`) sürümlerine yükseltildi.
+  - `tray_service.dart` modern `nativeapi` olaylarına taşındı (`MouseUp` çift tetiklemeleri kaldırıldı) ve `win32_window.cpp` içine güvenli `WM_CLOSE` → tepsiye gizleme eklendi.
+
+### Doğrulandı
+- `pythonw.exe scripts\run_backend_silent.py` → `/healthz` **200 OK**, `backend.log` aktif.
+- `flutter analyze` (0 sorun), `flutter test` (tümü geçti), gerçek `WM_CLOSE` testi (`AFTER_CLOSE_ALIVE=true`, tepsiye gizlendi, Event Viewer `NO_CRASH_EVENTS_OK`).
+
 ## [0.7.1] - 2026-12-25
 ### Değişti
 - **Yeni Resmi Uygulama İkonu (`icon.jpeg`):**
