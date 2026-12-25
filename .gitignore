@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Veritabanı ve kişisel veriler
+*.db
+*.sqlite
+*.sqlite3
+memory/data/
+*.onnx
+
+# Obsidian / yerel notlar
+obsidian_local/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
