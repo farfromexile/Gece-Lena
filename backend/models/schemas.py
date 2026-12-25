@@ -118,6 +118,14 @@ class VoiceSpeakRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=2000)
 
 
+# === Sohbet (Gece Lena Chat Engine) ===
+class ChatMessageRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=4000)
+    speak_reply: bool = False
+    include_screen: bool = False
+    source: str = Field(default="desktop", max_length=40)
+
+
 # === WebSocket Komut Mesajı ===
 class WsCommandMessage(BaseModel):
     type: str = "command"

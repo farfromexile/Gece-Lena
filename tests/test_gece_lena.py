@@ -561,3 +561,65 @@ def test_voice_status_and_obsidian_sync_endpoints(
     assert s2["skipped"] == 2
     assert s2["total"] == 2
 
+
+# ---------------------------------------------------------------------------
+# j) v0.6.0: Gece Lena sohbet beyni (/api/chat & /api/chat/history)
+# ---------------------------------------------------------------------------
+def test_chat_brain_actions_and_history(
+    isolated_env, auth_headers: dict[str, str]
+) -> None:
+    client, state, _cfg, _vault_dir = isolated_env
+
+    # Bearer token koruması
+    assert client.post("/api/chat", json={"message": "merhaba"}).status_code == 401
+    assert client.get("/api/chat/history").status_code == 401
+
+    # 1) Doğal Türkçe harcama ekleme
+    r_exp = client.post(
+        "/api/chat",
+        headers=auth_headers,
+        json={"message": "kahveye 140 TL verdim", "source": "test"},
+    )
+    assert r_exp.status_code == 200
+    b_exp = r_exp.json()
+    assert b_exp["ok"] is True
+    assert isinstance(b_exp["reply"], str) and b_exp["reply"]
+    assert "baba" not in b_exp["reply"].lower()
+    assert any(a["tool"] == "expense_add" and a["ok"] is True for a in b_exp["actions"])
+
+    expenses = state.expense_tracker.list_expenses(limit=10)
+    assert len(expenses) == 1
+    assert expenses[0]["amount"] == pytest.approx(140.0)
+
+    # 2) Doğal Türkçe fikir değişikliği
+    state.active_facts.set_fact("tercihler", "kahve", "latte", source="user")
+    r_oc = client.post(
+        "/api/chat",
+        headers=auth_headers,
+        json={"message": "artık latte değil filtre kahve", "source": "test"},
+    )
+    assert r_oc.status_code == 200
+    b_oc = r_oc.json()
+    assert b_oc["ok"] is True
+    assert "baba" not in b_oc["reply"].lower()
+    assert any(a["tool"] == "opinion_change" and a["ok"] is True for a in b_oc["actions"])
+
+    active = state.active_facts.get_active_facts(subject="tercihler")
+    assert len(active) == 1
+    assert "filtre kahve" in active[0]["value"].lower()
+    history_fact = state.active_facts.get_history("tercihler", "kahve")
+    assert history_fact[0]["status"] == "superseded"
+    assert history_fact[1]["status"] == "active"
+
+    # 3) Sohbet geçmişi doğrulaması
+    hist = client.get("/api/chat/history?limit=10", headers=auth_headers)
+    assert hist.status_code == 200
+    h_body = hist.json()
+    assert h_body["ok"] is True
+    assert h_body["count"] == 4
+    assert len(h_body["messages"]) == 4
+    assert h_body["messages"][0]["role"] == "user"
+    assert h_body["messages"][1]["role"] == "assistant"
+    assert isinstance(h_body["messages"][1]["actions"], list)
+
+

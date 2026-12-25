@@ -1,5 +1,24 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [0.6.0] - 2026-12-25
+### Eklendi
+- **Akıllı Sohbet Beyni & Otomatik Araç Çağırma (`backend/chat_engine.py`, `backend/api/chat.py`):**
+  - Bearer korumalı `POST /api/chat` ve `GET /api/chat/history` uçları eklendi.
+  - Bağlam: aktif gerçekler (`build_prompt_context`), Obsidian FTS5 araması, Watch8 Classic nabız, aylık harcama özeti, PC stats ve son sohbet geçmişi.
+  - Otomatik araç çağrıları: harcama kaydı/sorgusu, fikir değişikliği (`ContradictionDetector`), nabız, sistem durumu, uygulama açma, Spotify, ekran görme (`capture_screen` + `describe_screenshot`), arka plan araştırma, akıllı ışık ve blog.
+  - **Gece Lena** kişilik yönergesi Gemini 3.5 Flash Lite üzerinde doğrulandı (yalnızca `Nihat` / `Burak` hitabı, çevrimdışı ortamda temiz Türkçe fallback).
+- **Sohbet Geçmişi & Obsidian Şablonları (`memory/db.py`):**
+  - `chat_messages` tablosu + `add_chat_message` / `list_chat_messages` eklendi.
+  - `obsidian_templates/GeceLena/` altındaki 6 şablon `C:\Users\exile\Desktop\Riven\vault\GeceLena\` içine yalnızca eksik dosyalar için kopyalandı.
+- **Flutter Sohbet Ekranı & Android Türkçe Dikte (`flutter_app/`):**
+  - Ana sekme #0 olarak **`Gece Lena`** sohbet ekranı (`chat_screen.dart`), araç rozetleri, 4 hızlı öneri çipi, TTS/ekran anahtarları.
+  - Android `MainActivity.kt` üzerinde `MethodChannel("com.exilecyberlabs.gece_lena/speech")` (`tr-TR`, `RECORD_AUDIO` runtime izinli) + Windows RTX 3060 Faster-Whisper mikrofon dikte entegrasyonu.
+  - `Release/gece_lena.exe` (150 KB) ve Galaxy A54 `app-release.apk` (50.16 MB, `RECORD_AUDIO` izinli) derlendi/yüklendi.
+
+### Doğrulandı
+- 57/57 `py_compile`, **18/18 `pytest`**, `flutter analyze` (0 sorun), `flutter test` (tümü geçti).
+- Canlı Gemini 3.5 Flash Lite testi geçti; `.env` ve `.cache/` dışlandı.
+
 ## [0.5.1] - 2026-12-25
 ### Değişti / Eklendi
 - **Gemini Model Güncellemesi:** Varsayılan model `gemini-2.5-flash` → **`gemini-3.5-flash-lite`** (`config.yaml`, `.env.example`, `backend/config_loader.py`, `integrations/gemini_research.py`).

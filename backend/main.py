@@ -19,7 +19,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, 
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from backend.api import commands, expenses, health, memory, research, screen, stats, voice
+from backend.api import chat, commands, expenses, health, memory, research, screen, stats, voice
 from backend.auth import verify_bearer_token, verify_websocket_token
 from backend.config_loader import AppConfig, get_config
 from backend.models.state import AppState
@@ -363,6 +363,7 @@ def create_app(config: AppConfig | None = None, state: AppState | None = None) -
     app.include_router(expenses.router, prefix="/api/expenses", dependencies=auth_deps)
     app.include_router(memory.router, prefix="/api/memory", dependencies=auth_deps)
     app.include_router(voice.router, prefix="/api/voice", dependencies=auth_deps)
+    app.include_router(chat.router, prefix="/api/chat", dependencies=auth_deps)
 
     # Canlı olay yayını + komut WebSocket ucu
     @app.websocket("/ws")

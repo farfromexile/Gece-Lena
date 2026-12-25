@@ -123,6 +123,18 @@ class GeceLenaDB:
 
                 CREATE INDEX IF NOT EXISTS idx_command_logs_created
                     ON command_logs (created_at DESC);
+
+                CREATE TABLE IF NOT EXISTS chat_messages (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    role TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    actions_json TEXT NOT NULL DEFAULT '[]',
+                    source TEXT NOT NULL DEFAULT 'app',
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_chat_messages_created
+                    ON chat_messages (created_at DESC);
                 """
             )
             try:
@@ -361,3 +373,65 @@ class GeceLenaDB:
                 (safe_limit,),
             ).fetchall()
         return [dict(r) for r in rows]
+
+    # ------------------------------------------------------------------
+    # Chat messages (Gece Lena sohbet geçmişi) CRUD yardımcıları
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _decode_chat_row(row: sqlite3.Row) -> dict[str, Any]:
+        item = dict(row)
+        raw_actions = item.get("actions_json") or "[]"
+        try:
+            parsed = json.loads(raw_actions)
+            item["actions"] = parsed if isinstance(parsed, list) else []
+        except (json.JSONDecodeError, TypeError):
+            item["actions"] = []
+        return item
+
+    def add_chat_message(
+        self,
+        role: str,
+        content: str,
+        actions: list[dict[str, Any]] | None = None,
+        source: str = "app",
+        created_at: str | None = None,
+    ) -> dict[str, Any]:
+        clean_role = str(role).strip().lower() or "user"
+        clean_content = str(content)
+        clean_source = str(source).strip() or "app"
+        actions_payload = json.dumps(
+            actions if isinstance(actions, list) else [],
+            ensure_ascii=False,
+            default=str,
+        )
+        ts = created_at or utc_now_iso()
+        with self.connection() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO chat_messages (role, content, actions_json, source, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (clean_role, clean_content, actions_payload, clean_source, ts),
+            )
+            row = conn.execute(
+                "SELECT * FROM chat_messages WHERE id = ?",
+                (cur.lastrowid,),
+            ).fetchone()
+        return self._decode_chat_row(row)
+
+    def list_chat_messages(self, limit: int = 50) -> list[dict[str, Any]]:
+        safe_limit = max(1, min(int(limit), 500))
+        with self.connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM (
+                    SELECT * FROM chat_messages
+                    ORDER BY id DESC
+                    LIMIT ?
+                )
+                ORDER BY id ASC
+                """,
+                (safe_limit,),
+            ).fetchall()
+        return [self._decode_chat_row(r) for r in rows]

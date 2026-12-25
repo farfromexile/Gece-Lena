@@ -25,7 +25,7 @@
 ## Temel Yetenekler
 
 - **7/24 Windows Çekirdeği & Sistem Tepsisi:** Arka planda FastAPI + WebSocket (`/ws`) sunucusu; Native Flutter masaüstü uygulaması kapatıldığında sistem tepsisine gizlenir (`window_manager` + `tray_manager`).
-- **Native Flutter Masaüstü & Mobil (`flutter_app/`):** 5 adaptif ekran (Komuta Merkezi, Ekran & Dikte, Hafıza & Obsidian, Harcama & Dekont, Araştırma/Blog/ADB). Windows'ta `/api/config/ui-bootstrap` loopback token alır; Android'de Tailscale URL + token kullanır.
+- **Native Flutter Masaüstü & Mobil (`flutter_app/`):** 6 adaptif ekran (**Gece Lena Sohbet**, Komuta Merkezi, Ekran & Dikte, Hafıza & Obsidian, Harcama & Dekont, Araştırma/Blog/ADB). Windows'ta `/api/config/ui-bootstrap` loopback token alır; Android'de native `tr-TR` dikte (`RECORD_AUDIO` + `RecognizerIntent`) ve Tailscale URL + token kullanır.
 - **Galaxy Watch8 Classic (`wear_app/`):** Wear OS AMOLED Crimson Lab yuvarlak arayüz, fiziksel döner çerçeve (**rotary bezel**) ile sayfa geçişi, native Kotlin `Sensor.TYPE_HEART_RATE` nabız köprüsü, dakikada 1 otomatik PC gönderimi (`POST /api/health/heart-rate`), PC durumu ve hızlı komutlar.
 - **Dışarıdan (Mobil Veri) Kontrol:** Ücretsiz **Tailscale** şifreli ağı ile ev dışından PC'ye güvenli erişim (`/api/config/ui-bootstrap` yalnızca yerel loopback isteklerine açıktır).
 - **Uygulama & Medya Kontrolü:** Antigravity, ChatGPT, OBS, Gemini, Steam, YouTube ve **Spotify Premium Web API** entegrasyonu.
@@ -91,7 +91,8 @@ flutter build apk --debug
 | Faz 7 | **Native Flutter Windows + Android Uygulaması** (`flutter_app/`, port `8787`, Galaxy A54 canlı yüklü) | ✅ Canlı |
 | Faz 8 | **Native Flutter Wear OS Uygulaması** (`wear_app/`, port `8787`, Watch8 Classic canlı yüklü) | ✅ Canlı |
 | Faz 9 | Canlı Obsidian (9.712 not), RTX 3060 STT/TTS, Tuya/Spotify paketleri | ✅ Hazır |
-| Faz 10 | **Tailscale** ev dışı bağlantı & Tuya ampul / Gemini / Spotify `.env` anahtarları | ⏳ Bekliyor |
+| Faz 10 | **Akıllı Sohbet Beyni (`/api/chat`) + Otomatik Araç Çağırma + Android `tr-TR` Dikte** | ✅ Canlı |
+| Faz 11 | **Tailscale** ev dışı canlı doğrulama & Tuya ampul / Spotify OAuth tamamlama | ⏳ Bekliyor |
 
 ---
 

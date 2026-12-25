@@ -507,6 +507,89 @@ class AppState:
         except sqlite3.OperationalError:
             return []
 
+    def add_chat_message(
+        self,
+        role: str,
+        content: str,
+        actions: list[dict[str, Any]] | None = None,
+        source: str = "app",
+    ) -> dict[str, Any]:
+        actions_list = actions or []
+        now = utc_now_iso()
+        if self.db is not None:
+            meth = getattr(self.db, "add_chat_message", None)
+            if callable(meth):
+                try:
+                    res = meth(role=role, content=content, actions=actions_list, source=source)
+                    if isinstance(res, dict):
+                        return res
+                except Exception:
+                    pass
+
+        serialized = json.dumps(actions_list, ensure_ascii=False, default=str)
+        with self._fallback_db_lock, self._connect_sqlite() as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS chat_messages (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    role TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    actions_json TEXT DEFAULT '[]',
+                    source TEXT DEFAULT 'app',
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+            cur = conn.execute(
+                """
+                INSERT INTO chat_messages (role, content, actions_json, source, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (role, content, serialized, source, now),
+            )
+            conn.commit()
+            row_id = cur.lastrowid
+        return {
+            "id": row_id,
+            "role": role,
+            "content": content,
+            "actions": actions_list,
+            "source": source,
+            "created_at": now,
+        }
+
+    def list_chat_messages(self, limit: int = 50) -> list[dict[str, Any]]:
+        if self.db is not None:
+            meth = getattr(self.db, "list_chat_messages", None)
+            if callable(meth):
+                try:
+                    rows = meth(limit=limit)
+                    if isinstance(rows, list):
+                        return [dict(r) for r in rows]
+                except Exception:
+                    pass
+
+        try:
+            with self._fallback_db_lock, self._connect_sqlite() as conn:
+                rows = conn.execute(
+                    """
+                    SELECT id, role, content, actions_json, source, created_at
+                    FROM chat_messages ORDER BY id DESC LIMIT ?
+                    """,
+                    (max(1, min(int(limit), 200)),),
+                ).fetchall()
+                items: list[dict[str, Any]] = []
+                for row in reversed(rows):
+                    d = dict(row)
+                    try:
+                        d["actions"] = json.loads(d.pop("actions_json", "[]") or "[]")
+                    except Exception:
+                        d["actions"] = []
+                    items.append(d)
+                return items
+        except sqlite3.OperationalError:
+            return []
+
     def uptime_seconds(self) -> float:
         return round(max(0.0, time.time() - self.started_at), 2)
 

@@ -749,6 +749,46 @@ class GeceLenaApiClient extends ChangeNotifier {
     return res;
   }
 
+  // === Gece Lena Akıllı Sohbet Beyni ===
+  Future<Map<String, dynamic>> sendChat({
+    required String message,
+    bool speakReply = false,
+    bool includeScreen = false,
+    String? source,
+  }) async {
+    final resolvedSource = source ??
+        ((!kIsWeb && Platform.isWindows) ? 'desktop' : 'android');
+    final res = await _postJson(
+      '/api/chat',
+      {
+        'message': message.trim(),
+        'speak_reply': speakReply,
+        'include_screen': includeScreen,
+        'source': resolvedSource,
+      },
+      timeout: const Duration(seconds: 60),
+    );
+    _pushEvent('chat.reply', resolvedSource, 'Gece Lena yanıtladı');
+    notifyListeners();
+    return res;
+  }
+
+  Future<List<Map<String, dynamic>>> getChatHistory({int limit = 50}) async {
+    final res = await _getJson(
+      '/api/chat/history',
+      query: {'limit': limit.toString()},
+      timeout: const Duration(seconds: 12),
+    );
+    final list = res['messages'];
+    if (list is List) {
+      return list
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return const [];
+  }
+
   // === Harcama & Dekont ===
   Future<Map<String, dynamic>> addExpenseText(String text) async {
     final res = await _postJson('/api/expenses', {'text': text.trim()});

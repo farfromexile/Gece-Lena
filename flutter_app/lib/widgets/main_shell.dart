@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../screens/chat_screen.dart';
 import '../screens/command_center_screen.dart';
 import '../screens/expenses_screen.dart';
 import '../screens/integrations_screen.dart';
@@ -27,6 +28,12 @@ class _NavItem {
 }
 
 const _navItems = <_NavItem>[
+  _NavItem(
+    label: 'Gece Lena',
+    shortLabel: 'Lena',
+    icon: Icons.auto_awesome_outlined,
+    title: 'Gece Lena — Sohbet & Komut',
+  ),
   _NavItem(
     label: 'Komuta Merkezi',
     shortLabel: 'Komuta',
@@ -82,6 +89,7 @@ class _MainShellState extends State<MainShell> {
             final body = IndexedStack(
               index: _selectedIndex,
               children: [
+                ChatScreen(api: widget.api),
                 CommandCenterScreen(api: widget.api),
                 ScreenVoiceScreen(api: widget.api),
                 MemoryScreen(api: widget.api),
@@ -132,28 +140,82 @@ class _MainShellState extends State<MainShell> {
                 ),
               ),
               bottomNavigationBar: Container(
+                height: 62,
                 decoration: const BoxDecoration(
                   color: CrimsonColors.surface1,
                   border: Border(
                     top: BorderSide(color: CrimsonColors.border, width: 1),
                   ),
                 ),
-                child: NavigationBar(
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-                  destinations: [
-                    for (final item in _navItems)
-                      NavigationDestination(
-                        icon: Icon(item.icon),
-                        label: item.shortLabel,
-                      ),
-                  ],
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < _navItems.length; i++)
+                        _MobileNavTile(
+                          item: _navItems[i],
+                          active: i == _selectedIndex,
+                          onTap: () => setState(() => _selectedIndex = i),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             );
           },
         );
       },
+    );
+  }
+}
+
+class _MobileNavTile extends StatelessWidget {
+  const _MobileNavTile({
+    required this.item,
+    required this.active,
+    required this.onTap,
+  });
+
+  final _NavItem item;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? CrimsonColors.crimson : CrimsonColors.textMuted;
+    return InkWell(
+      borderRadius: BorderRadius.circular(4),
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 66),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? CrimsonColors.crimsonDim : Colors.transparent,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(
+            color: active
+                ? CrimsonColors.crimson.withValues(alpha: 0.45)
+                : Colors.transparent,
+            width: 1,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(item.icon, size: 19, color: color),
+            const SizedBox(height: 3),
+            Text(
+              item.shortLabel,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
