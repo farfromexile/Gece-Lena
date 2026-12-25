@@ -1,5 +1,15 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [0.4.1] - 2026-12-25
+### Değişti
+- **Varsayılan Port `8765` → `8787`:** `PhoneBoxAgent.exe` çakışmasını önlemek için tüm bileşenler (`config.yaml`, `.env.example`, `backend/config_loader.py`, `windows_app/tray.py`, `windows_app/desktop_launcher.py`, `start_gece_lena.bat`, `flutter_app/`, `wear_app/`) varsayılan **`8787`** portuna taşındı.
+- **Android Derleme Düzeltmesi (`flutter_app/android/build.gradle.kts`):** `file_picker` / `flutter_plugin_android_lifecycle` uyumu için `compileSdkVersion(36)` eklendi.
+
+### Doğrulandı (Canlı Cihaz Kurulumu)
+- **Windows PC:** Native Flutter `Release/gece_lena.exe` (port `8787`, loopback `/api/config/ui-bootstrap`) yeniden derlendi ve doğrulandı.
+- **Galaxy A54 (`SM_A546E`):** `app-release.apk` (50.11 MB) yüklendi ve başlatıldı (`192.168.1.238:8787` varsayılan).
+- **Galaxy Watch8 Classic (`SM_L500`):** `app-release.apk` (48.56 MB) yüklendi, `BODY_SENSORS` izni verildi ve ön planda doğrulandı.
+
 ## [0.4.0] - 2026-12-25
 ### Eklendi
 - **%100 Native Flutter Windows & Android Uygulaması (`flutter_app/`):**

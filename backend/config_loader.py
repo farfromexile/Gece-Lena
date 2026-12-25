@@ -97,9 +97,9 @@ class AppConfig:
     persona: dict[str, Any] = field(default_factory=lambda: dict(DEFAULT_PERSONA))
 
     host: str = "0.0.0.0"
-    port: int = 8765
+    port: int = 8787
     cors_origins: list[str] = field(
-        default_factory=lambda: ["http://localhost:8765", "http://127.0.0.1:8765"]
+        default_factory=lambda: ["http://localhost:8787", "http://127.0.0.1:8787"]
     )
     api_token: str = DEFAULT_DEV_TOKEN
     using_default_token: bool = True
@@ -200,8 +200,8 @@ def load_config(
     vault_path = _resolve_path(raw_vault) if raw_vault else None
 
     cors_origins = srv_sec.get("cors_origins") or [
-        "http://localhost:8765",
-        "http://127.0.0.1:8765",
+        "http://localhost:8787",
+        "http://127.0.0.1:8787",
     ]
     if isinstance(cors_origins, str):
         cors_origins = [o.strip() for o in cors_origins.split(",") if o.strip()]
@@ -245,7 +245,7 @@ def load_config(
         wake_words=wake_words,
         persona=persona,
         host=os.getenv("GECE_LENA_HOST", str(srv_sec.get("host", "0.0.0.0"))),
-        port=int(os.getenv("GECE_LENA_PORT", srv_sec.get("port", 8765))),
+        port=int(os.getenv("GECE_LENA_PORT", srv_sec.get("port", 8787))),
         cors_origins=list(cors_origins),
         api_token=raw_token,
         using_default_token=using_default_token,

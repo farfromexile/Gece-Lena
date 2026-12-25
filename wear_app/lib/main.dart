@@ -73,7 +73,7 @@ class _WearHomeShellState extends State<WearHomeShell> {
 
   WearSettings _settings = const WearSettings(
     baseUrl: WearSettings.defaultBaseUrl,
-    token: '',
+    token: WearSettings.defaultToken,
   );
   HeartRateReading? _reading;
   PcTelemetry _telemetry = PcTelemetry.offline('Yükleniyor...');

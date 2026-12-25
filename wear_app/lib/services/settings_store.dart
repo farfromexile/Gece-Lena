@@ -17,9 +17,16 @@ class SettingsStore {
         ? rawName
         : 'Nihat';
 
+    final storedUrl = prefs.getString(_keyBaseUrl);
+    final storedToken = prefs.getString(_keyToken);
+
     return WearSettings(
-      baseUrl: prefs.getString(_keyBaseUrl) ?? WearSettings.defaultBaseUrl,
-      token: prefs.getString(_keyToken) ?? '',
+      baseUrl: (storedUrl == null || storedUrl.trim().isEmpty)
+          ? WearSettings.defaultBaseUrl
+          : storedUrl,
+      token: (storedToken == null || storedToken.trim().isEmpty)
+          ? WearSettings.defaultToken
+          : storedToken,
       autoSendHeartRate: prefs.getBool(_keyAutoSend) ?? true,
       userName: safeName,
       lightOn: prefs.getBool(_keyLightOn) ?? false,

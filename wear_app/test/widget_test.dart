@@ -135,7 +135,7 @@ void main() {
       );
       final fakeStore = _FakeSettingsStore(
         const WearSettings(
-          baseUrl: 'http://100.64.0.10:8765',
+          baseUrl: 'http://192.168.1.238:8787',
           token: 'test-token-123',
           autoSendHeartRate: true,
           userName: 'Nihat',

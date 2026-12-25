@@ -49,7 +49,7 @@ python -m venv .venv
 pip install -r requirements.txt
 Copy-Item .env.example .env
 
-# 2. Tek tıkla başlatma (Backend + Native Flutter Windows .exe)
+# 2. Tek tıkla başlatma (Backend :8787 + Native Flutter Windows .exe)
 .\start_gece_lena.bat
 
 # 3. Backend testleri
@@ -84,9 +84,9 @@ flutter build apk --debug
 | Faz 4 | İki katmanlı hafıza (`GeceLenaDB`), Obsidian senkron, harcama DB (`memory/`) & lokal ses (`voice/`) | ✅ Hazır |
 | Faz 5 | Windows sistem tepsisi (`windows_app/`, **GL** Crimson Lab ikon, native `.exe` başlatıcı) | ✅ Hazır |
 | Faz 6 | 1. Telefon sürekli ADB / `scrcpy` köprüsü (`integrations/adb_phone.py`, `scrcpy_runner.py`) | ✅ Hazır |
-| Faz 7 | **Native Flutter Windows + Android Uygulaması** (`flutter_app/`, Crimson Lab, şeffaf ECL logosu) | ✅ Hazır |
-| Faz 8 | **Native Flutter Wear OS Uygulaması** (`wear_app/`, Galaxy Watch8 Classic, Kotlin nabız köprüsü) | ✅ Hazır |
-| Faz 9 | Canlı `.env` / **Tailscale** kurulumu & gerçek cihaz uçtan uca testleri | ⏳ Bekliyor |
+| Faz 7 | **Native Flutter Windows + Android Uygulaması** (`flutter_app/`, port `8787`, Galaxy A54 canlı yüklü) | ✅ Canlı |
+| Faz 8 | **Native Flutter Wear OS Uygulaması** (`wear_app/`, port `8787`, Watch8 Classic canlı yüklü) | ✅ Canlı |
+| Faz 9 | Canlı `.env` / **Tailscale** kurulumu & ev dışı uçtan uca testler | ⏳ Bekliyor |
 
 ---
 

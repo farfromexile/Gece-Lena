@@ -59,7 +59,7 @@ def _load_default_host_port() -> tuple[str, int]:
         except Exception:
             pass
 
-    return host, 8765
+    return host, 8787
 
 
 class BackendServerRunner:
@@ -69,7 +69,7 @@ class BackendServerRunner:
         self,
         app_target: str = "backend.main:app",
         host: str = "127.0.0.1",
-        port: int = 8765,
+        port: int = 8787,
     ) -> None:
         self.app_target = app_target
         self.host = host
@@ -155,7 +155,7 @@ class GeceLenaTrayApp:
     def __init__(
         self,
         host: str = "127.0.0.1",
-        port: int = 8765,
+        port: int = 8787,
         app_target: str = "backend.main:app",
         icon_path: Path = DEFAULT_ICON_PATH,
         open_window_on_start: bool = True,

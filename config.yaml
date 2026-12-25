@@ -20,10 +20,10 @@ persona:
 
 server:
   host: "0.0.0.0"
-  port: 8765
+  port: 8787
   cors_origins:
-    - "http://localhost:8765"
-    - "http://127.0.0.1:8765"
+    - "http://localhost:8787"
+    - "http://127.0.0.1:8787"
   # GECE_LENA_API_TOKEN env değişkeni önceliklidir.
   # Geliştirme ortamında boş bırakılırsa varsayılan güvenli dev token kullanılır.
   api_token: ""

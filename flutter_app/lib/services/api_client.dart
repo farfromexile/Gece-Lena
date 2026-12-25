@@ -47,13 +47,14 @@ class GeceLenaApiClient extends ChangeNotifier {
 
   static const _prefBaseUrl = 'gece_lena_base_url';
   static const _prefToken = 'gece_lena_bearer_token';
-  static const defaultWindowsUrl = 'http://127.0.0.1:8765';
-  static const defaultAndroidUrl = 'http://100.64.0.1:8765';
+  static const defaultWindowsUrl = 'http://127.0.0.1:8787';
+  static const defaultAndroidUrl = 'http://192.168.1.238:8787';
+  static const defaultAndroidToken = 'gece-lena-dev-token';
 
   final http.Client _http;
 
   String _baseUrl = _defaultBaseUrl();
-  String _token = '';
+  String _token = _defaultToken();
   bool _initialized = false;
   bool _apiReachable = false;
   bool _wsConnected = false;
@@ -91,6 +92,13 @@ class GeceLenaApiClient extends ChangeNotifier {
       return defaultWindowsUrl;
     }
     return defaultAndroidUrl;
+  }
+
+  static String _defaultToken() {
+    if (!kIsWeb && Platform.isWindows) {
+      return '';
+    }
+    return defaultAndroidToken;
   }
 
   String _normalizeUrl(String raw) {

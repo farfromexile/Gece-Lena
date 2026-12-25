@@ -17,12 +17,12 @@ set "FLUTTER_EXE=flutter_app\build\windows\x64\runner\Release\gece_lena.exe"
 
 if /I "%~1"=="--console" (
     echo [Gece Lena] FastAPI sunucusu konsol modunda baslatiliyor...
-    "%PYTHON_EXE%" -m uvicorn backend.main:app --host 0.0.0.0 --port 8765
+    "%PYTHON_EXE%" -m uvicorn backend.main:app --host 0.0.0.0 --port 8787
     goto :eof
 )
 
-echo [Gece Lena] FastAPI arka plan sunucusu baslatiliyor (0.0.0.0:8765)...
-start "Gece Lena API" /MIN "%PYTHONW_EXE%" -m uvicorn backend.main:app --host 0.0.0.0 --port 8765
+echo [Gece Lena] FastAPI arka plan sunucusu baslatiliyor (0.0.0.0:8787)...
+start "Gece Lena API" /MIN "%PYTHONW_EXE%" -m uvicorn backend.main:app --host 0.0.0.0 --port 8787
 
 if /I "%~1"=="--backend-only" (
     echo [Gece Lena] Yalnizca arka plan sunucusu baslatildi.

@@ -69,7 +69,7 @@ Gece-Lena/
 │   ├── android/                          # minSdk 30, Sensor.TYPE_HEART_RATE MethodChannel köprüsü
 │   └── lib/                              # AMOLED yuvarlak saat arayüzü (BPM, PC durumu, hızlı komut)
 │
-├── backend/                              # Merkezi Windows 7/24 Beyin & API Katmanı
+├── backend/                              # Merkezi Windows 7/24 Beyin & API Katmanı (port 8787)
 │   ├── main.py                           # FastAPI + WebSocket + JSON / + ui-bootstrap (loopback-only)
 │   ├── router.py                         # Komut / niyet yönlendirici
 │   ├── orchestrator.py                   # Görev ve arka plan iş kuyruğu
@@ -130,9 +130,9 @@ Gece-Lena/
 4. [x] **Faz 4:** İki katmanlı hafıza (`GeceLenaDB`), Obsidian senkron, harcama/dekont DB (`memory/`, `obsidian_templates/GeceLena/`) ve lokal ses sarmalayıcıları (`voice/`).
 5. [x] **Faz 5:** Windows sistem tepsisi (`windows_app/`, **GL** Crimson Lab ikon, native `.exe` başlatıcı ve `autostart.py`).
 6. [x] **Faz 6:** 1. Telefon sürekli ADB / `scrcpy` köprüsü adaptörleri.
-7. [x] **Faz 7:** **Native Flutter Windows + Android uygulaması** (`flutter_app/`, Crimson Lab, şeffaf beyaz ECL logosu).
-8. [x] **Faz 8:** **Native Flutter Wear OS uygulaması** (`wear_app/`, Galaxy Watch8 Classic, native Kotlin nabız köprüsü).
-9. [ ] **Faz 9:** Canlı `.env`/Tailscale ile gerçek cihazlarda uçtan uca test, hata kurtarma ve Windows otomatik başlangıç kaydı.
+7. [x] **Faz 7:** **Native Flutter Windows + Android uygulaması** (`flutter_app/`, port `8787`, Galaxy A54 Release APK canlı yüklü).
+8. [x] **Faz 8:** **Native Flutter Wear OS uygulaması** (`wear_app/`, port `8787`, Galaxy Watch8 Classic Release APK canlı yüklü, `BODY_SENSORS` aktif).
+9. [ ] **Faz 9:** Canlı `.env`/Tailscale ile ev dışı uçtan uca test, hata kurtarma ve Windows otomatik başlangıç kaydı.
 
 ---
 

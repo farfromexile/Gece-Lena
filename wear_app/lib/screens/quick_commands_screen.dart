@@ -309,7 +309,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
               style: const TextStyle(fontSize: 11),
               decoration: const InputDecoration(
                 labelText: 'PC IP / Tailscale',
-                hintText: 'http://100.64.0.10:8765',
+                hintText: 'http://192.168.1.238:8787',
               ),
             ),
             const SizedBox(height: 8),

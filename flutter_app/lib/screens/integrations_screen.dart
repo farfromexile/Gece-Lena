@@ -415,7 +415,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Windows’ta yerel loopback (http://127.0.0.1:8765) kullanılır ve token otomatik çekilir. Android’de Tailscale PC adresini ve Bearer token’ı gir.',
+                      'Windows’ta yerel loopback (http://127.0.0.1:8787) kullanılır ve token otomatik çekilir. Android’de PC/Tailscale adresini ve Bearer token’ı gir.',
                       style: CrimsonTextStyles.muted,
                     ),
                     const SizedBox(height: 12),
@@ -426,7 +426,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
                             controller: _urlCtrl,
                             decoration: const InputDecoration(
                               labelText: 'Sunucu URL',
-                              hintText: 'http://127.0.0.1:8765',
+                              hintText: 'http://127.0.0.1:8787',
                             ),
                           ),
                         ),
